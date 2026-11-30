@@ -1,4 +1,4 @@
-# Traditional Sri Lankan Oil Lamp (Pahana) - Digital Lighting Ceremony
+# Digital Lantern Lighting Ceremony — Variosystems Year-End Party
 
 A real-time dual-screen web application designed for a digital traditional Sri Lankan oil lamp (*Pahana*) lighting ceremony at year-end parties, formal inaugurations, and celebrations.
 
@@ -19,18 +19,16 @@ The system runs across two connected screens:
    - **Database**: Automatically increments `litWicks` in Firebase Realtime Database.
    - **Hidden Reset**: Click the top emblem 5 times in quick succession (or use the discrete admin PIN button) to reset wicks to 0 for rehearsals or the next event.
 
-2. **`display.html` (The Main Ceremonial Screen)**
-   - Displayed via laptop on a large projector, LED wall, or TV screen.
-   - **Background**: the company brand gradient (`brand-background.css`) with year-end party decor (see below).
-   - **Centerpiece**: a real-time 3D brass oil lamp (`models/brass-oil-lamp.glb`) with 4 dishes and 32 wick spouts. Guests light 20 wicks (bottom dish 8, second dish 8, every other wick on the third dish 4); when the 20th is lit the remaining 12 cascade alight up to the crown dish. Brass reflects a procedural studio environment; flames are animated shaders with halos. If the model file is missing or fails to load, a procedural two-tier lamp (10 + 10 wicks) is built instead.
-   - **3D model credit (required, CC BY 4.0)**: "Traditional Indian Brass Oil Lamp" by Akhil JM — https://sketchfab.com/3d-models/traditional-indian-brass-oil-lamp-81858880d8fa4ae5a0b491963b685190 — modified (simplified from ~1.5M to 90k triangles, texture resized to 2048² JPEG with gltf-transform). The credit is shown on `index.html`; keep it if you move or rename files.
-   - **No-WebGL fallback**: if the browser cannot run WebGL, `pahana-3d.png` is shown with CSS-animated flames.
-   - **Ambient Room Illumination**: Dynamically expands a warm golden radial gradient behind the lamp from 0 to 20 wicks, realistically lighting up the entire hall as each guest ignites a wick.
-   - **Grand Finale**: Auspicious celebration state with triumphant harmonic chord, fireworks and the 12-wick cascade when the final 20th wick is lit.
-
-   - **Text-free presentation**: both `display.html` and `tablet.html` show no titles or captions; progress is shown only by the 20 wick dots.
-   - **Year-end party decor** (`ceremony-decor.js` + `ceremony-decor.css`, shared by both screens): twinkling string lights with hanging gold stars and mirror balls, sweeping stage beams, bokeh, a marquee bulb ring around the scanner (tablet), and falling confetti, all in the brand colours. Each wick triggers a ripple + confetti pop (plus a drum beat on the display); the 20th wick triggers confetti cannons, fireworks, a drum roll and a conch call.
-   - **Brand background**: `brand-background.css` (company website gradient) is used by all pages.
+2. **`display.html` (The Main Ceremonial Screen) — Christmas forest edition** (branch `feat/christmas-forest`)
+   - Displayed via laptop on a large projector, LED wall, or TV screen. Text-free; progress is shown by 20 dots.
+   - **Scene**: a real photo of a snowy forest path (`assets/forest-path.jpg`, cropped from Poly Haven "Snowy Forest Path 01", CC0) projected on a sphere from the spot it was shot and graded from day to moonlit night in a shader. The photo's ground is an invisible plane, so the 20 lanterns (`models/kerosene-lantern.glb`) stand on the real path, alternating sides, near to far.
+   - **Lighting a lantern**: a pulse of light runs along glowing PCB-style circuit traces "under the snow" to the next lantern, which then ignites: animated flame, glowing glass, a warm pool of light on the real snow, warm-tinted snowflakes nearby. Each lantern plays the next note of *Jingle Bells* (public domain) as a bell with sleigh bells.
+   - **Finale (20th lantern)**: the traces switch to the Variosystems brand colours, the Variosystems logo (`assets/variosystems-logo.webp`) is drawn in light above the path by a sweeping "solder" line, the snow sparkles and the camera pushes in; the melody finishes with a chord.
+   - **Rendering**: three.js r128, ACES tone mapping, Unreal bloom + gamma pass, 4,500-flake GPU snowfall, 6 pooled point lights assigned to the nearest lit lanterns. The camera only rotates (a photo has no parallax).
+   - **No-WebGL fallback**: the night-graded photo is shown on its own.
+   - **Credits** (shown on `index.html`): "Kerosene Lantern" by Siarožka — https://sketchfab.com/3d-models/db09a6bddee14139a51f53da91951450 — CC BY 4.0, modified (textures resized to 1024² WebP with gltf-transform; credit required). Forest photo by Poly Haven, CC0.
+   - **Tablet** matches: same forest photo blurred behind the pad, falling snow (`ceremony-decor.js` snow mode), warm bulb ring, snowflake emblem.
+   - The 3D brass lamp / party edition lives on branch `feat/year-end-party-redesign`.
 
 3. **`index.html` (Ceremonial Portal)**
    - A launcher dashboard providing direct one-click access to both screens, live connection status, and event technician cheat sheets.
@@ -101,27 +99,20 @@ For live rehearsals and AV technicians controlling the projector screen:
 
 | Key | Action |
 |---|---|
-| <kbd>Space</kbd> | Light next wick |
-| <kbd>1</kbd> - <kbd>5</kbd> | Jump directly to wick count (1 to 5) |
-| <kbd>0</kbd> or <kbd>R</kbd> | Reset all wicks to 0 |
-| <kbd>T</kbd> | Show / hide the technician test-wick bar (hidden by default) |
+| <kbd>Space</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> | Light the next lantern |
+| <kbd>←</kbd> / <kbd>↓</kbd> | Go back one lantern |
+| <kbd>R</kbd> | Reset all lanterns to 0 |
+| <kbd>T</kbd> | Show / hide the technician test bar (hidden by default) |
 | <kbd>F</kbd> | Toggle Fullscreen mode |
 | <kbd>H</kbd> or <kbd>I</kbd> | Toggle UI overlays (hides counters for 100% clean ceremonial presentation) |
 
 ---
 
-## 🎨 Swapping with Your Own Custom PNGs (Optional)
+## 🎨 Changing the Scene
 
-If you prefer to use your own custom graphic or photograph of a brass oil lamp instead of the included vector artwork:
-
-1. Place your PNG file in the project folder (e.g., `pahana.png`).
-2. Open `display.html`.
-3. Locate the `<svg id="pahana-svg">` section inside `#lamp-stage` (around line 240).
-4. Replace the `<svg>` with:
-   ```html
-   <img id="pahana-img" src="pahana.png" alt="Pahana" class="w-full h-full object-contain pointer-events-none drop-shadow-2xl" />
-   ```
-5. If necessary, adjust the `top` and `left` CSS percentages of the 5 flame divs (`#flame-wick-1` through `#flame-wick-5`) to match the exact spout positions on your image.
+- **Background photo**: replace `assets/forest-path.jpg`. It must be an equirectangular crop; update `CROP_LON` / `CROP_LAT` in `display.html` to the longitude/latitude band it covers, and `CAM_H`, `PATH_X`, `PATH_HALF` so the lanterns sit on the new path.
+- **Lantern model**: replace `models/kerosene-lantern.glb` (glTF binary). The flame is placed on the mesh whose name contains `Wick`; glass is the mesh whose name contains `Glass`. Update the credit on `index.html`.
+- **Logo**: replace `assets/variosystems-logo.webp`; only its alpha channel is used, so any colour works.
 
 ---
 

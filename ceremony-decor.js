@@ -233,6 +233,16 @@
     });
   }
 
+  // Soft snowflake (snow mode): bigger ones are nearer, so they fall faster
+  function spawnFlake(x, y) {
+    const near = Math.random();
+    particles.push({
+      kind: 'flake', x: x, y: y, vx: rand(-6, 6), vy: 18 + near * 45,
+      r: 1.2 + near * near * 4.5, a: 0.35 + near * 0.5, phase: Math.random() * 6,
+      ambient: true, life: Infinity
+    });
+  }
+
   function ambientTarget() {
     if (reduceMotion) return 0;
     const base = opts && opts.confettiBase != null ? opts.confettiBase : 10;
@@ -300,7 +310,8 @@
     let ambientCount = 0;
     for (const p of particles) if (p.ambient) ambientCount++;
     if (ambientCount < ambientTarget() && Math.random() < 0.15) {
-      spawnConfetti(Math.random() * W, -20, rand(-15, 15), rand(30, 60), true);
+      if (opts.snow) spawnFlake(Math.random() * W, -10);
+      else spawnConfetti(Math.random() * W, -20, rand(-15, 15), rand(30, 60), true);
     }
 
     frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -350,6 +361,21 @@
         frontCtx.stroke();
         frontCtx.globalAlpha = 1;
         frontCtx.globalCompositeOperation = 'source-over';
+        continue;
+      }
+
+      if (p.kind === 'flake') {
+        p.phase += dt * 0.8;
+        p.x += (p.vx + Math.sin(p.phase) * 14) * dt;
+        p.y += p.vy * dt;
+        if (p.y > H + 10) { particles.splice(i, 1); continue; }
+        const g = frontCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        g.addColorStop(0, 'rgba(235,242,255,' + p.a + ')');
+        g.addColorStop(1, 'rgba(235,242,255,0)');
+        frontCtx.fillStyle = g;
+        frontCtx.beginPath();
+        frontCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        frontCtx.fill();
         continue;
       }
 
@@ -431,6 +457,7 @@
     pulseHalos();
     if (reduceMotion) return;
     sparkBurst(o.x, o.y, 40, 300);
+    if (!opts.confetti) return;
     for (let i = 0; i < 46; i++) {
       const a = -Math.PI / 2 + rand(-0.9, 0.9);
       const sp = rand(260, 560);
@@ -445,8 +472,8 @@
     [0, 350, 700].forEach((d) => ripple(o.x, o.y, d, scale));
     pulseHalos();
     if (reduceMotion) return;
-    // Confetti cannons from both bottom corners
-    [0, 500, 1000].forEach((d) => setTimeout(() => {
+    // Confetti cannons from both bottom corners (party mode only)
+    if (opts.confetti) [0, 500, 1000].forEach((d) => setTimeout(() => {
       for (let i = 0; i < 70; i++) {
         const aL = -Math.PI / 2 + rand(0.15, 0.7);
         const aR = -Math.PI / 2 - rand(0.15, 0.7);
@@ -468,6 +495,7 @@
       backZ: -1, frontZ: -1,
       rays: null,          // { x: '50%', y: '50%', size: '90vmin' } light-ray burst behind the lamp
       beams: true, bokeh: true, lights: true, confetti: true,
+      snow: false,         // soft falling snow instead of ambient confetti
       confettiBase: 10, confettiExtra: 40
     }, options || {});
 
@@ -508,14 +536,15 @@
       });
     }
 
-    if (opts.confetti) {
+    if (opts.confetti || opts.snow) {
       frontCanvas = document.createElement('canvas');
       frontCanvas.className = 'cd-canvas';
       frontLayer.appendChild(frontCanvas);
       frontCtx = frontCanvas.getContext('2d');
       if (!reduceMotion) {
         for (let i = 0; i < ambientTarget(); i++) {
-          spawnConfetti(Math.random() * window.innerWidth, Math.random() * window.innerHeight, rand(-15, 15), rand(30, 60), true);
+          if (opts.snow) spawnFlake(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
+          else spawnConfetti(Math.random() * window.innerWidth, Math.random() * window.innerHeight, rand(-15, 15), rand(30, 60), true);
         }
       }
     }
