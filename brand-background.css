@@ -1,0 +1,73 @@
+/* ==========================================================================
+   COMPANY BRAND BACKGROUND
+   Black base with a deep-blue -> violet -> magenta -> orange gradient
+   flowing in from the right, plus two soft drifting blobs
+   (matches the corporate website hero).
+   Usage: <div class="brand-bg" aria-hidden="true"><span class="brand-blob brand-blob-a"></span><span class="brand-blob brand-blob-b"></span></div>
+   placed as the first child of <body>. It sits at z-index -1, so <html> must be
+   #000 and <body> must have a transparent background or it will hide the layer.
+   ========================================================================== */
+.brand-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: #000;
+  background-image:
+    /* black fade covering the left half */
+    linear-gradient(90deg, #000 0%, #000 38%, rgba(0, 0, 0, 0.85) 48%, rgba(0, 0, 0, 0) 66%),
+    /* deep blue/violet core */
+    radial-gradient(ellipse 45% 70% at 62% 55%, rgba(48, 40, 160, 0.95) 0%, rgba(20, 16, 90, 0.6) 45%, transparent 75%),
+    /* magenta mid-band */
+    radial-gradient(ellipse 50% 80% at 80% 35%, rgba(214, 58, 168, 0.95) 0%, rgba(170, 50, 160, 0.55) 50%, transparent 80%),
+    /* warm orange right edge */
+    radial-gradient(ellipse 40% 90% at 102% 70%, rgba(236, 120, 55, 0.95) 0%, rgba(220, 90, 70, 0.5) 50%, transparent 80%),
+    linear-gradient(90deg, #000 0%, #10104a 55%, #7a3db0 72%, #d23c9e 86%, #e2703c 100%);
+}
+
+.brand-blob {
+  position: absolute;
+  display: block;
+  filter: blur(6px);
+  opacity: 0.85;
+  will-change: transform;
+}
+
+.brand-blob-a {
+  width: 14vw;
+  height: 14vw;
+  min-width: 120px;
+  min-height: 120px;
+  left: 46%;
+  top: 22%;
+  border-radius: 58% 42% 48% 52% / 46% 58% 42% 54%;
+  background: radial-gradient(circle at 40% 40%, rgba(196, 70, 120, 0.9), rgba(120, 40, 110, 0.75) 60%, rgba(80, 40, 140, 0.4));
+  animation: brandBlobDriftA 18s ease-in-out infinite alternate;
+}
+
+.brand-blob-b {
+  width: 34vw;
+  height: 34vw;
+  min-width: 240px;
+  min-height: 240px;
+  right: 4%;
+  bottom: -12%;
+  border-radius: 44% 56% 52% 48% / 38% 46% 54% 62%;
+  background: radial-gradient(circle at 45% 55%, rgba(214, 60, 210, 0.85), rgba(190, 70, 190, 0.6) 55%, rgba(220, 90, 120, 0.35));
+  animation: brandBlobDriftB 24s ease-in-out infinite alternate;
+}
+
+@keyframes brandBlobDriftA {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(2vw, 3vh) rotate(18deg); }
+}
+
+@keyframes brandBlobDriftB {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(-3vw, -2vh) rotate(-14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-blob { animation: none; }
+}

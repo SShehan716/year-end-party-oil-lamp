@@ -21,15 +21,16 @@ The system runs across two connected screens:
 
 2. **`display.html` (The Main Ceremonial Screen)**
    - Displayed via laptop on a large projector, LED wall, or TV screen.
-   - **Sri Lankan Cultural Aesthetics**: Deep rich maroon background with an authentic, subtle Kandyan *Liyavel* (traditional floral vine) motif.
-   - **Centerpiece**: Highly detailed vector illustration of a traditional Kandyan brass oil lamp (*Nethum Pahana*) featuring:
-     - Crown finial (*Pahane Kukula* / rooster atop the lamp).
-     - Turned brass central pillar with fluted nodes and decorative petal drops.
-     - 5-wick oil dish with visible wick spouts (*Left, Mid-Left, Center, Mid-Right, Right*).
-     - Stepped circular pedestal base.
-   - **The Flickering Flames**: Multi-layered pure CSS-animated flickering flames (teardrop shape, white-hot core, yellow/orange body, glowing box-shadows, and micro-sparks) that oscillate organically at independent rates.
-   - **Ambient Room Illumination**: Dynamically expands a warm golden radial gradient behind the lamp from 0 to 5 wicks, realistically lighting up the entire hall as each guest ignites a wick.
-   - **Grand Finale**: Auspicious celebration state with triumphant harmonic chord when the final 5th wick is lit.
+   - **Background**: the company brand gradient (`brand-background.css`) with year-end party decor (see below).
+   - **Centerpiece**: a real-time 3D brass oil lamp (`models/brass-oil-lamp.glb`) with 4 dishes and 32 wick spouts. Guests light 20 wicks (bottom dish 8, second dish 8, every other wick on the third dish 4); when the 20th is lit the remaining 12 cascade alight up to the crown dish. Brass reflects a procedural studio environment; flames are animated shaders with halos. If the model file is missing or fails to load, a procedural two-tier lamp (10 + 10 wicks) is built instead.
+   - **3D model credit (required, CC BY 4.0)**: "Traditional Indian Brass Oil Lamp" by Akhil JM — https://sketchfab.com/3d-models/traditional-indian-brass-oil-lamp-81858880d8fa4ae5a0b491963b685190 — modified (simplified from ~1.5M to 90k triangles, texture resized to 2048² JPEG with gltf-transform). The credit is shown on `index.html`; keep it if you move or rename files.
+   - **No-WebGL fallback**: if the browser cannot run WebGL, `pahana-3d.png` is shown with CSS-animated flames.
+   - **Ambient Room Illumination**: Dynamically expands a warm golden radial gradient behind the lamp from 0 to 20 wicks, realistically lighting up the entire hall as each guest ignites a wick.
+   - **Grand Finale**: Auspicious celebration state with triumphant harmonic chord, fireworks and the 12-wick cascade when the final 20th wick is lit.
+
+   - **Text-free presentation**: both `display.html` and `tablet.html` show no titles or captions; progress is shown only by the 20 wick dots.
+   - **Year-end party decor** (`ceremony-decor.js` + `ceremony-decor.css`, shared by both screens): twinkling string lights with hanging gold stars and mirror balls, sweeping stage beams, bokeh, a marquee bulb ring around the scanner (tablet), and falling confetti, all in the brand colours. Each wick triggers a ripple + confetti pop (plus a drum beat on the display); the 20th wick triggers confetti cannons, fireworks, a drum roll and a conch call.
+   - **Brand background**: `brand-background.css` (company website gradient) is used by all pages.
 
 3. **`index.html` (Ceremonial Portal)**
    - A launcher dashboard providing direct one-click access to both screens, live connection status, and event technician cheat sheets.
@@ -103,6 +104,7 @@ For live rehearsals and AV technicians controlling the projector screen:
 | <kbd>Space</kbd> | Light next wick |
 | <kbd>1</kbd> - <kbd>5</kbd> | Jump directly to wick count (1 to 5) |
 | <kbd>0</kbd> or <kbd>R</kbd> | Reset all wicks to 0 |
+| <kbd>T</kbd> | Show / hide the technician test-wick bar (hidden by default) |
 | <kbd>F</kbd> | Toggle Fullscreen mode |
 | <kbd>H</kbd> or <kbd>I</kbd> | Toggle UI overlays (hides counters for 100% clean ceremonial presentation) |
 

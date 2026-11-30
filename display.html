@@ -52,16 +52,16 @@
   <!-- External Firebase Config (falls back to inline if not found) -->
   <script src="firebase-config.js"></script>
 
+  <link rel="stylesheet" href="brand-background.css">
+  <link rel="stylesheet" href="ceremony-decor.css">
+  <script src="ceremony-decor.js"></script>
   <style>
     /* ========================================================================
-       KANDYAN LIYAVEL TRADITIONAL BACKGROUND PATTERN
+       PAGE BACKGROUND
        ======================================================================== */
-    .bg-ceremonial {
-      background-color: #120103;
-      background-image: 
-        radial-gradient(circle at 50% 40%, rgba(65, 8, 14, 0.92) 0%, rgba(18, 1, 3, 0.98) 100%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23d4af37' stroke-opacity='0.08' stroke-width='1.5'%3E%3Cpath d='M80 0 C60 30, 20 40, 20 80 C20 120, 60 130, 80 160 C100 130, 140 120, 140 80 C140 40, 100 30, 80 0 Z'/%3E%3Cpath d='M0 80 C30 60, 40 20, 80 20 C120 20, 130 60, 160 80 C130 100, 120 140, 80 140 C40 140, 30 100, 0 80 Z'/%3E%3Ccircle cx='80' cy='80' r='16' stroke-dasharray='3 3'/%3E%3Ccircle cx='80' cy='80' r='6' fill='%23d4af37' fill-opacity='0.05'/%3E%3Cpath d='M40 40 Q80 70 80 80 Q80 90 120 120'/%3E%3Cpath d='M120 40 Q80 70 80 80 Q80 90 40 120'/%3E%3C/g%3E%3C/svg%3E");
-    }
+    /* Company brand background lives in brand-background.css */
+    html { background-color: #000; }
+    .bg-ceremonial { background: transparent; }
 
     /* Ambient Dynamic Room Glow behind 3D canvas */
     #ambient-room-glow {
@@ -101,6 +101,7 @@
 </head>
 
 <body class="h-full w-full flex flex-col justify-between items-center text-white relative overflow-hidden bg-ceremonial select-none">
+  <div class="brand-bg" aria-hidden="true"><span class="brand-blob brand-blob-a"></span><span class="brand-blob brand-blob-b"></span></div>
 
   <!-- ======================================================================
        DYNAMIC BACKGROUND ROOM ILLUMINATION
@@ -123,7 +124,7 @@
 
   <!-- ======================================================================
        FALLBACK STAGE (Activates seamlessly if WebGL is unavailable)
-       Uses high-res 3D model asset with dynamic CSS flame overlays for 15 wicks
+       Uses high-res 3D model asset with dynamic CSS flame overlays for 20 wicks
        ====================================================================== -->
   <div id="fallback-pahana-stage" class="hidden absolute inset-0 items-center justify-center pointer-events-none z-10">
     <div class="relative w-full max-w-lg h-[82vh] flex items-center justify-center">
@@ -141,76 +142,36 @@
       <div id="fb-flame-9" class="absolute hidden flex-col items-center ml-29 mt-14"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
       <div id="fb-flame-10" class="absolute hidden flex-col items-center ml-36 mt-13"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
 
-      <!-- Upper Tier (Wicks 11-15) on Upper Dish -->
+      <!-- Upper Tier (Wicks 11-20) on Upper Dish: front row 11-15, back row 16-20 -->
       <div id="fb-flame-11" class="absolute hidden flex-col items-center -ml-16 -mt-36"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
       <div id="fb-flame-12" class="absolute hidden flex-col items-center -ml-8 -mt-35"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
       <div id="fb-flame-13" class="absolute hidden flex-col items-center ml-1 -mt-34"><div class="css-flame-flicker w-6 h-11 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
       <div id="fb-flame-14" class="absolute hidden flex-col items-center ml-9 -mt-35"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
       <div id="fb-flame-15" class="absolute hidden flex-col items-center ml-17 -mt-36"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
+      <div id="fb-flame-16" class="absolute hidden flex-col items-center -ml-20 -mt-40"><div class="css-flame-flicker w-4 h-8 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
+      <div id="fb-flame-17" class="absolute hidden flex-col items-center -ml-12 -mt-40"><div class="css-flame-flicker w-4 h-8 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
+      <div id="fb-flame-18" class="absolute hidden flex-col items-center -ml-3 -mt-40"><div class="css-flame-flicker w-4 h-8 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
+      <div id="fb-flame-19" class="absolute hidden flex-col items-center ml-5 -mt-40"><div class="css-flame-flicker w-4 h-8 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
+      <div id="fb-flame-20" class="absolute hidden flex-col items-center ml-13 -mt-40"><div class="css-flame-flicker w-4 h-8 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
     </div>
   </div>
 
   <!-- ======================================================================
-       TOP BANNER & CEREMONIAL HEADER (Can be toggled with 'H' or 'I')
+       TOP CONTROLS (icon-only, faint until hovered; toggle with 'H' or 'I')
        ====================================================================== -->
-  <header id="ui-header" class="w-full flex justify-between items-start px-8 pt-6 z-30 transition-opacity duration-500 pointer-events-auto">
-    <!-- Left: Cultural Title -->
-    <div class="flex flex-col">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-gold-400 animate-pulse"></span>
-        <span class="font-serif text-xs md:text-sm tracking-[0.3em] uppercase text-amber-200/80">
-          Traditional Sri Lankan Ceremony
-        </span>
-      </div>
-      <h1 class="font-serif text-2xl md:text-4xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-gold-300 to-amber-100 drop-shadow-[0_2px_12px_rgba(234,179,8,0.3)] mt-1">
-        THE AUSPICIOUS OIL LAMP
-      </h1>
-      <p class="font-serif text-xs md:text-sm text-amber-300/60 tracking-wider mt-0.5">
-        සම්ප්‍රදායික පිත්තල පහන දැල්වීම &bull; Annual Celebration
-      </p>
-    </div>
-
-    <!-- Right: Status Counter & Controls -->
-    <div class="flex items-center gap-4">
-      <!-- Live Wick Counter -->
-      <div class="flex items-center gap-3 bg-black/60 border border-gold-500/30 px-5 py-2 rounded-full backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.5)]">
-        <span class="text-xs uppercase tracking-widest text-amber-200/70 font-semibold">Lit Wicks:</span>
-        <!-- 15 Dots (Lower Tier 10 + Upper Tier 5) -->
-        <div id="display-wick-dots" class="flex gap-2 items-center">
-          <!-- 10 Lower Tier dots -->
-          <div class="flex gap-1 items-center">
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-          </div>
-          <span class="w-px h-3 bg-gold-500/40"></span>
-          <!-- 5 Upper Tier dots -->
-          <div class="flex gap-1 items-center">
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-          </div>
-        </div>
-        <span id="display-wick-count" class="font-serif text-lg font-bold text-gold-400 ml-1">0 / 15</span>
-      </div>
-
-      <!-- Quick Auto-Rotate Toggle Pill -->
-      <button id="rotate-toggle-btn" class="bg-black/50 hover:bg-black/80 border border-gold-500/20 text-amber-200/80 hover:text-amber-100 px-3 py-2 rounded-full backdrop-blur-md transition-all text-xs flex items-center gap-1.5" title="Toggle Auto-Rotation (Space / Drag to inspect)">
-        <span id="rotate-indicator" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Rotating</span>
+  <header id="ui-header" class="w-full flex justify-end items-start px-6 pt-5 z-30 transition-opacity duration-500 pointer-events-auto">
+    <div class="flex items-center gap-2 opacity-30 hover:opacity-100 transition-opacity duration-300">
+      <!-- Auto-Rotate Toggle -->
+      <button id="rotate-toggle-btn" class="relative bg-black/50 hover:bg-black/80 border border-gold-500/20 text-amber-200/80 hover:text-amber-100 p-2.5 rounded-full backdrop-blur-md transition-all" title="Toggle auto-rotation (drag to inspect)">
+        <span id="rotate-indicator" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span class="sr-only">Rotating</span>
       </button>
 
-      <!-- Quick Audio Toggle Pill -->
-      <button id="audio-toggle-btn" class="bg-black/50 hover:bg-black/80 border border-gold-500/20 text-amber-200/70 hover:text-amber-100 p-2.5 rounded-full backdrop-blur-md transition-all" title="Toggle Ceremonial Sound">
+      <!-- Audio Toggle -->
+      <button id="audio-toggle-btn" class="bg-black/50 hover:bg-black/80 border border-gold-500/20 text-amber-200/70 hover:text-amber-100 p-2.5 rounded-full backdrop-blur-md transition-all" title="Toggle ceremonial sound">
         <svg id="audio-icon-on" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
         </svg>
@@ -230,28 +191,57 @@
   </header>
 
   <!-- ======================================================================
-       BOTTOM CEREMONIAL BANNER & CELEBRATION OVERLAY
+       BOTTOM: WICK PROGRESS DOTS (no text) + HIDDEN TECHNICIAN TEST BAR ('T')
        ====================================================================== -->
-  <footer id="ui-footer" class="w-full flex flex-col items-center justify-center pb-6 z-30 transition-all duration-700 pointer-events-none">
-    
-    <!-- Quick Wick Test Trigger Buttons -->
-    <div class="pointer-events-auto flex items-center gap-1.5 mb-2.5 bg-black/70 border border-gold-500/30 px-4 py-1.5 rounded-full backdrop-blur-md shadow-lg">
-      <span class="text-[11px] text-amber-200/80 font-semibold uppercase tracking-wider mr-1">Test Wicks:</span>
-      <button onclick="stepTestWicks(-1)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all" title="Previous Wick">◀ -1</button>
-      <button onclick="stepTestWicks(1)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all" title="Next Wick">+1 ▶</button>
-      <button onclick="setTestWicks(5)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">🔥 5</button>
-      <button onclick="setTestWicks(10)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">🔥 10 (Tier 1)</button>
-      <button onclick="setTestWicks(15)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">🔥 15 (All)</button>
-      <button onclick="setTestWicks(0)" class="px-2.5 py-1 rounded text-xs bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 ml-1 transition-all">Reset</button>
+  <footer id="ui-footer" class="w-full flex flex-col items-center justify-center pb-10 z-30 transition-all duration-700 pointer-events-none">
+
+    <!-- Technician test bar: hidden by default, press T to show -->
+    <div id="test-bar" class="hidden pointer-events-auto items-center gap-1.5 mb-3 bg-black/70 border border-gold-500/30 px-4 py-1.5 rounded-full backdrop-blur-md shadow-lg">
+      <button onclick="stepTestWicks(-1)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all" title="Previous wick">◀ -1</button>
+      <button onclick="stepTestWicks(1)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all" title="Next wick">+1 ▶</button>
+      <button onclick="setTestWicks(5)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">5</button>
+      <button onclick="setTestWicks(10)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">10</button>
+      <button onclick="setTestWicks(15)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">15</button>
+      <button onclick="setTestWicks(20)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">20</button>
+      <button onclick="setTestWicks(0)" class="px-2.5 py-1 rounded text-xs bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 ml-1 transition-all" title="Reset">↺</button>
     </div>
 
-    <div id="celebration-message" class="pointer-events-auto flex flex-col items-center text-center px-6 py-3 rounded-2xl bg-black/50 border border-gold-500/20 backdrop-blur-md max-w-2xl transition-all duration-700 shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
-      <div id="banner-title" class="font-serif text-lg md:text-xl font-bold tracking-widest text-gold-300 uppercase">
-        Awaiting First Wick
+    <!-- 20 progress dots (Lower Tier 10 + Upper Tier 10) -->
+    <div class="flex items-center bg-black/40 border border-gold-500/25 px-5 py-2.5 rounded-full backdrop-blur-md shadow-[0_0_25px_rgba(0,0,0,0.6)]">
+      <div id="display-wick-dots" class="flex gap-2.5 items-center">
+        <div class="flex gap-1.5 items-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+        </div>
+        <span class="w-1.5 h-1.5 rotate-45 bg-gold-500/60"></span>
+        <div class="flex gap-1.5 items-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
+        </div>
       </div>
-      <div id="banner-sub" class="font-sans text-xs md:text-sm text-amber-200/70 mt-0.5">
-        Guests may now step forward to the tablet to illuminate the sacred flame.
-      </div>
+      <span id="display-wick-count" class="sr-only">0 / 20</span>
+    </div>
+
+    <!-- Banner kept for script state only; not shown -->
+    <div id="celebration-message" class="hidden">
+      <div id="banner-title"></div>
+      <div id="banner-sub"></div>
     </div>
   </footer>
 
@@ -330,7 +320,7 @@
       if (!isAudioEnabled || !audioCtx) return;
       try {
         const now = audioCtx.currentTime;
-        // Ascending harmonic pitches for all 15 wicks
+        // Ascending harmonic pitches for all 20 wicks
         const basePitches = [
           196.00, // G3 (Wick 1)
           220.00, // A3 (Wick 2)
@@ -346,7 +336,12 @@
           587.33, // D5 (Wick 12)
           659.25, // E5 (Wick 13)
           698.46, // F5 (Wick 14)
-          783.99  // G5 (Wick 15 - Auspicious Summit)
+          783.99, // G5 (Wick 15)
+          880.00, // A5 (Wick 16)
+          987.77, // B5 (Wick 17)
+          1046.50, // C6 (Wick 18)
+          1174.66, // D6 (Wick 19)
+          1318.51  // E6 (Wick 20 - Auspicious Summit)
         ];
         const root = basePitches[Math.min(Math.max(wickNumber - 1, 0), basePitches.length - 1)];
 
@@ -373,6 +368,10 @@
         noiseGain.connect(audioCtx.destination);
         noise.start(now);
 
+        // Kandyan drum double-beat (tha-ji) under the bell
+        playDrumHit(now, 0.45);
+        playDrumHit(now + 0.18, 0.3);
+
         // Harmonic brass bell tone
         const harmonics = [1, 2, 2.76, 4.07, 5.43];
         const harmonicGains = [0.35, 0.2, 0.12, 0.06, 0.03];
@@ -396,10 +395,79 @@
       } catch (e) {}
     }
 
+    // Kandyan drum (geta bera) hit: pitched-down thump + skin slap
+    function playDrumHit(when, gain) {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, when);
+      osc.frequency.exponentialRampToValueAtTime(48, when + 0.32);
+      g.gain.setValueAtTime(gain, when);
+      g.gain.exponentialRampToValueAtTime(0.001, when + 0.55);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(when);
+      osc.stop(when + 0.6);
+
+      const len = Math.floor(audioCtx.sampleRate * 0.06);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const slap = audioCtx.createBufferSource();
+      slap.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 900;
+      const sg = audioCtx.createGain();
+      sg.gain.value = gain * 0.35;
+      slap.connect(bp);
+      bp.connect(sg);
+      sg.connect(audioCtx.destination);
+      slap.start(when);
+    }
+
+    // Conch shell (hakgediya) call: breathy sawtooth swell with vibrato
+    function playConch(when) {
+      const osc = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      const lp = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(233, when);
+      osc.frequency.linearRampToValueAtTime(247, when + 1.2);
+      osc.frequency.linearRampToValueAtTime(220, when + 3.0);
+      lfo.frequency.value = 5.2;
+      lfoGain.gain.value = 3;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lp.type = 'lowpass';
+      lp.frequency.value = 1100;
+      lp.Q.value = 4;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(0.12, when + 0.5);
+      g.gain.setValueAtTime(0.12, when + 2.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 3.2);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(when);
+      lfo.start(when);
+      osc.stop(when + 3.3);
+      lfo.stop(when + 3.3);
+    }
+
     function playGrandFinaleSound() {
       if (!isAudioEnabled || !audioCtx) return;
       try {
         const now = audioCtx.currentTime;
+        // Accelerating drum roll, then the conch call
+        let t = now;
+        for (let i = 0; i < 12; i++) {
+          playDrumHit(t, 0.35 + i * 0.02);
+          t += Math.max(0.07, 0.24 - i * 0.016);
+        }
+        playConch(now + 0.4);
         const chord = [220, 277.18, 329.63, 440, 554.37, 659.25];
         chord.forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
@@ -423,25 +491,35 @@
     let scene, camera, renderer, controls;
     let lampGroup;
     let wickAnchors = [];
-    let wickLights = [];
     let wickFlames = [];
     let emberParticles = [];
-    let flameTexture;
+    let flameMeshes = [];
+    let flameHalos = [];
+    let tierLights = [];
 
-    // 15 Ceremonial Wicks (Two-Tier Architecture: 10 Lower Tier + 5 Upper Tier)
-    const MAX_WICKS = 15;
+    // 20 Ceremonial Wicks (Two-Tier Architecture: 10 Lower Tier + 10 Upper Tier)
+    const MAX_WICKS = 20;
     const LOWER_TIER_COUNT = 10;
-    const UPPER_TIER_COUNT = 5;
+    const UPPER_TIER_COUNT = 10;
 
-    // Helper to calculate the radial 3D angle for any of the 15 wicks
+    // Helper to calculate the radial 3D angle for any of the 20 wicks
+    // Angle/tier of every flame (guest wicks first, then finale-only "bonus" wicks).
+    // Filled by whichever lamp gets built (GLB model or procedural fallback).
+    let wickAngles = [];
+    let wickTiers = [];
+    let bonusIgniteAt = null; // clock time when the finale cascade starts
+
     function getWickAngle(index) {
-      if (index < LOWER_TIER_COUNT) {
-        return (index * 2 * Math.PI) / LOWER_TIER_COUNT;
-      } else {
-        const upperIdx = index - LOWER_TIER_COUNT;
-        return (upperIdx * 2 * Math.PI) / UPPER_TIER_COUNT + (Math.PI / 10);
-      }
+      return wickAngles[index] || 0;
     }
+
+    // ---- Brass lamp 3D model (models/brass-oil-lamp.glb) --------------------
+    // "Traditional Indian Brass Oil Lamp" by Akhil JM, CC BY 4.0, simplified for web.
+    // 4 dishes x 8 wick spouts. Tip positions measured from the model (model units, Y-up).
+    const LAMP_MODEL_URL = 'models/brass-oil-lamp.glb';
+    const LAMP_MODEL_SCALE = 11.5;   // model is 1.18 tall -> ~13.5 scene units
+    const LAMP_MODEL_BASE_Y = -7.0;  // sits on the shadow plane
+    const LAMP_MODEL_TIPS = [[[0.0001,0.2461,0.1269],[0.098,0.2461,0.0859],[0.1304,0.2463,0.0007],[0.0987,0.2461,-0.0854],[0.0012,0.2463,-0.1259],[-0.0992,0.2466,-0.0853],[-0.1312,0.2461,0.0006],[-0.0989,0.2461,0.0857]],[[-0.0001,0.479,0.1311],[0.104,0.4795,0.0859],[0.1398,0.4795,0.0002],[0.1043,0.4796,-0.0856],[0.0014,0.4798,-0.1313],[-0.1044,0.4796,-0.0862],[-0.1398,0.4791,0.0003],[-0.1048,0.4798,0.0863]],[[-0.0002,0.7268,0.1285],[0.1037,0.727,0.0862],[0.135,0.7267,0.0001],[0.1035,0.7267,-0.0855],[0.0019,0.7268,-0.1259],[-0.1035,0.7266,-0.0856],[-0.1356,0.7267,0.0],[-0.1044,0.7268,0.0863]],[[0.0001,0.959,0.1248],[0.0986,0.9589,0.0861],[0.1261,0.9592,0.0007],[0.0995,0.959,-0.0854],[0.0013,0.9592,-0.1248],[-0.0988,0.959,-0.086],[-0.1263,0.9591,0.0],[-0.0989,0.9593,0.0855]]];
 
     // Rotation Control State
     let isAutoRotating = true;
@@ -449,41 +527,6 @@
     let targetRotationY = null;
     let celebrationSpinRemaining = 0;
     const BASE_ROTATION_SPEED = 0.0035;
-
-    // Create Procedural High-Res Flame Sprite Texture
-    function createFlameTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-
-      const grad = ctx.createRadialGradient(64, 180, 5, 64, 140, 60);
-      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.2, 'rgba(255, 235, 100, 0.95)');
-      grad.addColorStop(0.45, 'rgba(255, 140, 20, 0.85)');
-      grad.addColorStop(0.8, 'rgba(230, 60, 0, 0.4)');
-      grad.addColorStop(1.0, 'rgba(200, 20, 0, 0)');
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      // Teardrop shape
-      ctx.moveTo(64, 30);
-      ctx.bezierCurveTo(115, 120, 115, 210, 64, 210);
-      ctx.bezierCurveTo(13, 210, 13, 120, 64, 30);
-      ctx.fill();
-
-      // Inner hot core
-      const coreGrad = ctx.createRadialGradient(64, 180, 2, 64, 160, 25);
-      coreGrad.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
-      coreGrad.addColorStop(0.5, 'rgba(255, 255, 220, 0.9)');
-      coreGrad.addColorStop(1.0, 'rgba(255, 200, 50, 0)');
-      ctx.fillStyle = coreGrad;
-      ctx.beginPath();
-      ctx.arc(64, 175, 20, 0, Math.PI * 2);
-      ctx.fill();
-
-      return new THREE.CanvasTexture(canvas);
-    }
 
     let isFallbackActive = false;
     function activate2DFallback() {
@@ -529,35 +572,37 @@
         controls.maxDistance = 35;
         controls.target.set(0, 0.5, 0);
 
-        // 3D Scene Lighting
-        const ambientLight = new THREE.AmbientLight(0x4a2408, 1.4);
+        // Image-based lighting: brass needs something to reflect or it reads as plastic
+        scene.environment = buildBrassEnvironment(renderer);
+
+        // 3D Scene Lighting (kept low; the environment map does most of the work)
+        const ambientLight = new THREE.AmbientLight(0x4a2408, 0.35);
         scene.add(ambientLight);
 
-        const keyLight = new THREE.DirectionalLight(0xfff1cf, 2.6);
+        const keyLight = new THREE.DirectionalLight(0xfff1cf, 1.6);
         keyLight.position.set(9, 14, 11);
         keyLight.castShadow = true;
         scene.add(keyLight);
 
-        const fillLight = new THREE.DirectionalLight(0x8a4510, 1.5);
+        const fillLight = new THREE.DirectionalLight(0x8a4510, 0.8);
         fillLight.position.set(-9, 8, -6);
         scene.add(fillLight);
 
-        const backLight = new THREE.DirectionalLight(0xffb733, 2.0);
+        const backLight = new THREE.DirectionalLight(0xffb733, 1.4);
         backLight.position.set(0, 12, -12);
         scene.add(backLight);
 
         // Ground Shadow Plane
         const shadowPlaneGeo = new THREE.PlaneGeometry(25, 25);
-        const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.5 });
+        const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.22 });
         const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
         shadowPlane.rotation.x = -Math.PI / 2;
         shadowPlane.position.y = -7.05;
         shadowPlane.receiveShadow = true;
         scene.add(shadowPlane);
 
-        // Build Procedural 3D Brass Pahana
-        flameTexture = createFlameTexture();
-        buildProceduralPahana();
+        // Build the 3D brass lamp (GLB model; procedural lamp as fallback)
+        loadModelPahana();
 
         // Window resize
         window.addEventListener('resize', onWindowResize);
@@ -569,17 +614,309 @@
       }
     }
 
+    // ---------- Realism helpers -------------------------------------------------
+
+    // Procedural studio for reflections: warm softboxes + brand-colour side panels
+    function buildBrassEnvironment(renderer) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.add(new THREE.Mesh(
+        new THREE.SphereGeometry(30, 32, 16),
+        new THREE.MeshBasicMaterial({ color: 0x120904, side: THREE.BackSide })
+      ));
+      const box = new THREE.BoxGeometry(1, 1, 1);
+      function panel(hex, strength, pos, scale) {
+        const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(strength) });
+        const m = new THREE.Mesh(box, mat);
+        m.position.set(pos[0], pos[1], pos[2]);
+        m.scale.set(scale[0], scale[1], scale[2]);
+        envScene.add(m);
+      }
+      panel(0xfff0d6, 5.0, [0, 14, 8], [14, 0.5, 6]);     // big warm key softbox (top front)
+      panel(0xffe2b0, 2.2, [-12, 4, 8], [0.5, 10, 6]);    // warm left strip
+      panel(0xf07a3a, 2.6, [13, 1, 2], [0.5, 9, 10]);     // brand orange (right)
+      panel(0xd23c9e, 2.2, [10, 4, -10], [0.5, 8, 8]);    // brand magenta (right back)
+      panel(0x3b2bb0, 1.6, [-10, 2, -10], [0.5, 8, 8]);   // brand blue (left back)
+      panel(0x5a3210, 1.0, [0, -10, 0], [30, 0.5, 30]);   // warm floor bounce
+      const rt = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    // Fine vertical brushing so highlights break up like real turned brass
+    function createBrushedTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgb(128,128,128)';
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1400; i++) {
+        const v = 100 + Math.floor(Math.random() * 60);
+        g.strokeStyle = `rgba(${v},${v},${v},0.35)`;
+        g.lineWidth = Math.random() * 1.5;
+        const y = Math.random() * 256;
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(256, y + (Math.random() - 0.5) * 3);
+        g.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(1, 6);
+      return t;
+    }
+
+    function addBeadRing(parent, material, radius, y, beadR, count) {
+      const geo = new THREE.SphereGeometry(beadR, 8, 6);
+      const mesh = new THREE.InstancedMesh(geo, material, count);
+      const m = new THREE.Matrix4();
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        m.makeTranslation(Math.sin(a) * radius, y, Math.cos(a) * radius);
+        mesh.setMatrixAt(i, m);
+      }
+      mesh.castShadow = true;
+      parent.add(mesh);
+    }
+
+    function addFlutedRibs(parent, material, radius, y, count) {
+      const geo = new THREE.SphereGeometry(1, 12, 10);
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const rib = new THREE.Mesh(geo, material);
+        rib.scale.set(0.16, 0.62, 0.16);
+        rib.position.set(Math.sin(a) * radius, y, Math.cos(a) * radius);
+        rib.castShadow = true;
+        parent.add(rib);
+      }
+    }
+
+    function petalShape(w, len) {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0);
+      sh.bezierCurveTo(w, len * 0.25, w * 0.85, len * 0.75, 0, len);
+      sh.bezierCurveTo(-w * 0.85, len * 0.75, -w, len * 0.25, 0, 0);
+      return sh;
+    }
+
+    // Ring of lotus petals; tilt > 0 opens upward/outward, tilt < 0 hangs downward
+    function addPetalCollar(parent, material, radius, y, count, len, tilt) {
+      const geo = new THREE.ExtrudeGeometry(petalShape(len * 0.38, len), {
+        depth: 0.04, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 10
+      });
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const holder = new THREE.Group();
+        holder.position.set(Math.sin(a) * radius, y, Math.cos(a) * radius);
+        holder.rotation.y = a;
+        const petal = new THREE.Mesh(geo, material);
+        petal.rotation.x = -tilt * 0.5;
+        petal.castShadow = true;
+        holder.add(petal);
+        parent.add(holder);
+      }
+    }
+
+    // Pointed spout lip lying on the dish rim, tip pointing outward (+Z)
+    function createSpoutGeometry() {
+      const geo = new THREE.ExtrudeGeometry(petalShape(0.34, 0.68), {
+        depth: 0.1, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 4, curveSegments: 14
+      });
+      geo.rotateX(Math.PI / 2);      // lay flat: shape +Y becomes +Z
+      geo.translate(0, 0.05, -0.2);  // sit on and overlap the rim
+      return geo;
+    }
+
+    function createHaloTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(255,220,150,0.8)');
+      grad.addColorStop(0.2, 'rgba(255,170,70,0.25)');
+      grad.addColorStop(0.55, 'rgba(255,140,40,0.06)');
+      grad.addColorStop(1, 'rgba(255,120,30,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createFlameGeometry(scaleFactor) {
+      const w = 0.78 * scaleFactor, h = 1.5 * scaleFactor;
+      const geo = new THREE.PlaneGeometry(w, h);
+      geo.translate(0, h * 0.42, 0); // origin at the flame's base, just above the wick
+      return geo;
+    }
+
+    // Procedural flame: teardrop with rising turbulence, blue root, white-hot core
+    const FLAME_VERT = `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+    const FLAME_FRAG = `
+      uniform float uTime;
+      uniform float uSeed;
+      uniform float uIntensity;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+      void main() {
+        float t = uTime + uSeed * 17.0;
+        float h = clamp((vUv.y - 0.06) / 0.88, 0.0, 1.0);
+        float n = noise(vec2(vUv.x * 4.0, vUv.y * 5.0 - t * 3.2));
+        float n2 = noise(vec2(vUv.x * 9.0 + 3.0, vUv.y * 9.0 - t * 5.0));
+        float x = vUv.x - 0.5 + (n - 0.5) * 0.16 * h + sin(t * 2.1 + h * 4.0) * 0.035 * h * h;
+        float width = 0.3 * pow(sin(3.14159 * pow(h, 0.6)), 0.9) * (1.0 - 0.3 * h) + 0.001;
+        float d = abs(x) / width;
+        float body = smoothstep(1.0, 0.45, d + (n2 - 0.5) * 0.25 * h);
+        body *= smoothstep(0.0, 0.05, h) * (1.0 - smoothstep(0.78 + n * 0.15, 1.0, h));
+        float core = smoothstep(0.65, 0.0, d) * smoothstep(0.7, 0.12, h);
+        vec3 col = mix(vec3(1.0, 0.32, 0.04), vec3(1.0, 0.72, 0.22), smoothstep(1.0, 0.35, d));
+        col = mix(col, vec3(1.0, 0.97, 0.86), core);
+        float blue = smoothstep(0.22, 0.0, h) * smoothstep(1.0, 0.2, d);
+        col = mix(col, vec3(0.25, 0.42, 1.0), blue * 0.65);
+        float a = body * uIntensity;
+        gl_FragColor = vec4(col * a, a);
+      }
+    `;
+    function createFlameMaterial(index) {
+      return new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uSeed: { value: Math.random() + index * 0.37 }, uIntensity: { value: 1.0 } },
+        vertexShader: FLAME_VERT,
+        fragmentShader: FLAME_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+    }
+
+    // Flame (shader plane, billboarded each frame) + soft halo, parented to an anchor
+    function createFlame(anchor, x, y, z, scaleFactor, index, haloTexture) {
+      const flameGroup = new THREE.Group();
+      flameGroup.position.set(x, y, z);
+      flameGroup.scale.set(0.001, 0.001, 0.001); // starts unlit
+
+      const flameMesh = new THREE.Mesh(createFlameGeometry(scaleFactor), createFlameMaterial(index));
+      flameGroup.add(flameMesh);
+
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: haloTexture, color: 0xffb04a, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35
+      }));
+      halo.scale.set(1.9 * scaleFactor, 1.9 * scaleFactor, 1);
+      halo.position.y = 0.4 * scaleFactor;
+      flameGroup.add(halo);
+
+      anchor.add(flameGroup);
+      wickFlames.push(flameGroup);
+      flameMeshes.push(flameMesh);
+      flameHalos.push(halo);
+      return flameGroup;
+    }
+
+    // Point lights around each tier; brightness follows the lit wicks near them
+    function createTierLights(tiers) {
+      tiers.forEach((t) => {
+        for (let k = 0; k < t.count; k++) {
+          const a = (k / t.count) * Math.PI * 2 + Math.PI / 4;
+          const light = new THREE.PointLight(0xff9a3a, 0, t.dist, 1.6);
+          light.position.set(Math.sin(a) * t.r, t.y, Math.cos(a) * t.r);
+          lampGroup.add(light);
+          tierLights.push({ light: light, angle: a, tier: t.tier });
+        }
+      });
+    }
+
+    // Guests light 20 wicks: bottom dish (8), second dish (8), every other wick of
+    // the third dish (4). The remaining 12 (third dish odd + crown dish) are "bonus"
+    // wicks that cascade alight during the finale.
+    function buildModelWickOrder() {
+      const order = [];
+      const add = (dish, k) => {
+        const t = LAMP_MODEL_TIPS[dish][k];
+        order.push({ dish: dish, x: t[0], y: t[1], z: t[2] });
+      };
+      for (let k = 0; k < 8; k++) add(0, k);
+      for (let k = 0; k < 8; k++) add(1, k);
+      for (let k = 0; k < 8; k += 2) add(2, k);
+      for (let k = 1; k < 8; k += 2) add(2, k);
+      for (let k = 0; k < 8; k++) add(3, k);
+      return order;
+    }
+
+    function loadModelPahana() {
+      if (!THREE.GLTFLoader) {
+        buildProceduralPahana();
+        return;
+      }
+      new THREE.GLTFLoader().load(LAMP_MODEL_URL, (gltf) => {
+        lampGroup = new THREE.Group();
+        scene.add(lampGroup);
+
+        const model = gltf.scene;
+        model.scale.setScalar(LAMP_MODEL_SCALE);
+        model.position.y = LAMP_MODEL_BASE_Y;
+        model.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          o.material.envMapIntensity = 1.3;
+        });
+        lampGroup.add(model);
+
+        const haloTexture = createHaloTexture();
+        const S = LAMP_MODEL_SCALE;
+        buildModelWickOrder().forEach((w, i) => {
+          const anchor = new THREE.Object3D();
+          anchor.position.set(w.x * S, w.y * S + LAMP_MODEL_BASE_Y, w.z * S);
+          lampGroup.add(anchor);
+          wickAnchors.push(anchor);
+          wickAngles.push(Math.atan2(w.x, w.z));
+          wickTiers.push(w.dish);
+          createFlame(anchor, 0, -0.05, 0, 0.62, i, haloTexture);
+        });
+
+        const tiers = [];
+        for (let d = 0; d < 4; d++) {
+          tiers.push({ tier: d, r: 2.1, y: LAMP_MODEL_TIPS[d][0][1] * S + LAMP_MODEL_BASE_Y + 0.9, dist: 7, count: 2 });
+        }
+        createTierLights(tiers);
+        createEmberSystem();
+        // The state may have synced before the model finished loading
+        if (currentLitWicks >= MAX_WICKS) bonusIgniteAt = -999;
+      }, undefined, (err) => {
+        console.warn('Lamp model failed to load, using the procedural lamp instead:', err);
+        buildProceduralPahana();
+      });
+    }
+
     function buildProceduralPahana() {
       lampGroup = new THREE.Group();
       scene.add(lampGroup);
 
-      // PBR Metallic Polished Brass Material
+      // PBR polished brass: full metal, env reflections, brushed roughness variation
+      const brushed = createBrushedTexture();
       const brassMaterial = new THREE.MeshStandardMaterial({
-        color: 0xdfa632,
-        metalness: 0.88,
-        roughness: 0.22,
-        bumpScale: 0.05,
+        color: 0xd9a441,
+        metalness: 1.0,
+        roughness: 0.3,
+        roughnessMap: brushed,
+        bumpMap: brushed,
+        bumpScale: 0.015,
+        envMapIntensity: 1.25
       });
+      const darkBrassMaterial = brassMaterial.clone();
+      darkBrassMaterial.color = new THREE.Color(0xa8741f);
+      darkBrassMaterial.roughness = 0.38;
 
       // 1. LATHE PROFILE CURVE: Exact Traditional Sri Lankan Turned Brass Profile
       const points = [
@@ -641,78 +978,79 @@
       latheMesh.receiveShadow = true;
       lampGroup.add(latheMesh);
 
-      // 2. THE 15 AUTHENTIC CEREMONIAL WICK SPOUTS & FLAMES
-      // Two-Tier Architecture: 10 Wicks on Lower Main Dish + 5 Wicks on Upper Tier
-      const lowerRadius = 3.55;
+      // Turned-brass detailing: bead rings, fluted ribs, lotus-petal collars
+      addBeadRing(lampGroup, darkBrassMaterial, 3.38, -0.1, 0.07, 72);   // under main dish lip
+      addBeadRing(lampGroup, darkBrassMaterial, 0.98, -0.62, 0.06, 28);  // dish neck
+      addBeadRing(lampGroup, darkBrassMaterial, 2.0, 1.88, 0.05, 48);    // upper dish lip
+      addBeadRing(lampGroup, darkBrassMaterial, 3.25, -6.72, 0.07, 72);  // base rim
+      addFlutedRibs(lampGroup, brassMaterial, 1.42, -2.4, 14);           // kavadi bulb
+      addPetalCollar(lampGroup, brassMaterial, 1.55, -4.85, 14, 0.75, 0.9);  // base lotus collar (upward)
+      addPetalCollar(lampGroup, darkBrassMaterial, 1.0, -0.62, 12, 0.7, -2.2); // under-dish lotus (downward)
+
+      // Sesame oil pooled in both dishes
+      const oilMat = new THREE.MeshStandardMaterial({
+        color: 0x1c1004, roughness: 0.14, metalness: 0.0,
+        transparent: true, opacity: 0.95, envMapIntensity: 0.45
+      });
+      const lowerOil = new THREE.Mesh(new THREE.RingGeometry(0.78, 3.25, 64), oilMat);
+      lowerOil.rotation.x = -Math.PI / 2;
+      lowerOil.position.y = -0.11;
+      lampGroup.add(lowerOil);
+      const upperOil = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.92, 48), oilMat);
+      upperOil.rotation.x = -Math.PI / 2;
+      upperOil.position.y = 1.93;
+      lampGroup.add(upperOil);
+
+      // 2. THE 20 CEREMONIAL WICK SPOUTS & FLAMES
+      // Two-Tier Architecture: 10 Wicks on Lower Main Dish + 10 Wicks on Upper Tier
+      const lowerRadius = 3.45;
       const lowerY = 0.02;
-      const upperRadius = 2.05;
-      const upperY = 1.95;
+      const upperRadius = 1.98;
+      const upperY = 1.97;
+
+      const spoutGeo = createSpoutGeometry();
+      const wickMat = new THREE.MeshStandardMaterial({ color: 0xb89a6a, roughness: 0.95, metalness: 0 });
+      const charMat = new THREE.MeshStandardMaterial({ color: 0x1b120c, roughness: 1, metalness: 0 });
+      const haloTexture = createHaloTexture();
 
       for (let i = 0; i < MAX_WICKS; i++) {
         const isLowerTier = i < LOWER_TIER_COUNT;
         const angle = getWickAngle(i);
         const radius = isLowerTier ? lowerRadius : upperRadius;
         const posY = isLowerTier ? lowerY : upperY;
-        const scaleFactor = isLowerTier ? 1.0 : 0.82;
+        const scaleFactor = isLowerTier ? 1.0 : 0.78;
 
         const wickAnchor = new THREE.Group();
-        wickAnchor.position.set(
-          Math.sin(angle) * radius,
-          posY,
-          Math.cos(angle) * radius
-        );
+        wickAnchor.position.set(Math.sin(angle) * radius, posY, Math.cos(angle) * radius);
         wickAnchor.rotation.y = angle;
 
-        // Brass spout projection beak
-        const spoutGeo = new THREE.ConeGeometry(0.35 * scaleFactor, 0.7 * scaleFactor, 16);
-        const spoutMesh = new THREE.Mesh(spoutGeo, brassMaterial);
-        spoutMesh.rotation.x = Math.PI / 2;
-        spoutMesh.position.set(0, 0, 0.25 * scaleFactor);
-        wickAnchor.add(spoutMesh);
+        // Petal-shaped brass spout lip, slightly upturned
+        const spout = new THREE.Mesh(spoutGeo, brassMaterial);
+        spout.scale.setScalar(scaleFactor);
+        spout.rotation.x = -0.1;
+        spout.castShadow = true;
+        wickAnchor.add(spout);
 
-        // Cotton Wick Tip
-        const wickCottonGeo = new THREE.CylinderGeometry(0.07 * scaleFactor, 0.07 * scaleFactor, 0.35 * scaleFactor, 8);
-        const wickCottonMat = new THREE.MeshStandardMaterial({ color: 0x241812, roughness: 0.9 });
-        const wickCotton = new THREE.Mesh(wickCottonGeo, wickCottonMat);
-        wickCotton.position.set(0, 0.12 * scaleFactor, 0.4 * scaleFactor);
-        wickCotton.rotation.x = 0.2;
-        wickAnchor.add(wickCotton);
+        // Twisted cotton wick lying in the spout, charred tip
+        const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.5, 8), wickMat);
+        wick.rotation.x = Math.PI / 2 - 0.45;
+        wick.position.set(0, 0.12, 0.38);
+        wick.scale.setScalar(scaleFactor);
+        wickAnchor.add(wick);
+        const wickTip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), charMat);
+        wickTip.position.set(0, 0.22 * scaleFactor, 0.58 * scaleFactor);
+        wickAnchor.add(wickTip);
 
-        // 3D Cross-Quad Flickering Flame
-        const flameGroup = new THREE.Group();
-        flameGroup.position.set(0, 0.45 * scaleFactor, 0.4 * scaleFactor);
-        flameGroup.scale.set(0.001, 0.001, 0.001); // starts unlit
-
-        const flameMat = new THREE.MeshBasicMaterial({
-          map: flameTexture,
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide
-        });
-
-        const quadW = 0.85 * scaleFactor;
-        const quadH = 1.6 * scaleFactor;
-        const quad1 = new THREE.Mesh(new THREE.PlaneGeometry(quadW, quadH), flameMat);
-        const quad2 = new THREE.Mesh(new THREE.PlaneGeometry(quadW, quadH), flameMat);
-        quad2.rotation.y = Math.PI / 2;
-        flameGroup.add(quad1);
-        flameGroup.add(quad2);
-        wickAnchor.add(flameGroup);
-
-        // 3D Point Light casting dynamic firelight on the brass
-        const lightDist = isLowerTier ? 9 : 7;
-        const lightIntensity = isLowerTier ? 2.4 : 2.0;
-        const wickPointLight = new THREE.PointLight(0xff9900, 0, lightDist, 1.6);
-        wickPointLight.position.set(0, 0.5 * scaleFactor, 0.4 * scaleFactor);
-        wickAnchor.add(wickPointLight);
-
+        createFlame(wickAnchor, 0, 0.2 * scaleFactor, 0.6 * scaleFactor, scaleFactor, i, haloTexture);
         lampGroup.add(wickAnchor);
-
         wickAnchors.push(wickAnchor);
-        wickFlames.push(flameGroup);
-        wickLights.push(wickPointLight);
+        wickAngles.push(angle);
+        wickTiers.push(isLowerTier ? 0 : 1);
       }
+
+      // Shared firelight: 4 lights per tier, each brightened by the lit wicks near it.
+      // (Replaces one light per wick: 20 point lights is very heavy for a projector laptop.)
+      createTierLights([{ tier: 0, r: 3.0, y: 0.9, dist: 11, count: 4 }, { tier: 1, r: 1.7, y: 2.7, dist: 8, count: 4 }]);
 
       // 3. THE CROWN FINIAL: KANDYAN ROOSTER (පහනේ කුකුළා / HANSA)
       build3DRoosterFinial(lampGroup, brassMaterial);
@@ -855,22 +1193,36 @@
         }
       }
 
-      // 2. 3D FLAME FLICKER & POINT LIGHT PULSATION
+      // 2. FLAME ANIMATION, BILLBOARDING & SHARED FIRELIGHT
+      const camPos = camera.position;
+      const flameWorld = new THREE.Vector3();
       wickFlames.forEach((flame, index) => {
-        if (index < currentLitWicks) {
-          // Organic flickering scale & tilt
-          const flickerA = Math.sin(elapsed * 18 + index * 2.3) * 0.06;
-          const flickerB = Math.cos(elapsed * 24 + index * 1.7) * 0.04;
-          flame.scale.set(1.0 + flickerA, 1.0 + flickerB, 1.0 + flickerA);
-          flame.rotation.z = Math.sin(elapsed * 12 + index) * 0.08;
-
-          // Light intensity pulse
-          const lightPulse = Math.sin(elapsed * 15 + index * 3) * 0.35;
-          wickLights[index].intensity = 2.6 + lightPulse;
+        const isLit = index < MAX_WICKS
+          ? index < currentLitWicks
+          : (currentLitWicks >= MAX_WICKS && bonusIgniteAt !== null && elapsed >= bonusIgniteAt + (index - MAX_WICKS) * 0.18);
+        if (isLit) {
+          // Grow in smoothly when lit
+          const s = Math.min(1, flame.scale.x + 0.06);
+          flame.scale.set(s, s, s);
+          const mesh = flameMeshes[index];
+          mesh.material.uniforms.uTime.value = elapsed;
+          // Face the camera around the vertical axis
+          mesh.getWorldPosition(flameWorld);
+          mesh.lookAt(camPos.x, flameWorld.y, camPos.z);
+          flameHalos[index].material.opacity = 0.28 + Math.sin(elapsed * 13 + index * 2.1) * 0.08 + Math.sin(elapsed * 7.3 + index) * 0.05;
         } else {
           flame.scale.set(0.001, 0.001, 0.001);
-          wickLights[index].intensity = 0;
         }
+      });
+
+      tierLights.forEach((tl) => {
+        let sum = 0;
+        for (let i = 0; i < wickFlames.length; i++) {
+          if (wickTiers[i] !== tl.tier || wickFlames[i].scale.x < 0.5) continue;
+          sum += (1 + Math.cos(getWickAngle(i) - tl.angle)) / 2;
+        }
+        const flicker = 1 + Math.sin(elapsed * 11 + tl.angle * 3) * 0.06 + Math.sin(elapsed * 23 + tl.angle) * 0.04;
+        tl.light.intensity = Math.min(sum * 0.9, 4.0) * flicker;
       });
 
       // 3. RISING 3D EMBER PARTICLES
@@ -916,6 +1268,7 @@
     const displayFullscreenBtn = document.getElementById('display-fullscreen-btn');
 
     let currentLitWicks = 0;
+    let decorSynced = false;
 
     function getDynamicGlow(count) {
       const ratio = Math.min(count / MAX_WICKS, 1.0);
@@ -942,8 +1295,9 @@
       // Update Top Status Counter
       displayWickCount.textContent = `${currentLitWicks} / ${MAX_WICKS}`;
 
-      // Update Top Dots (15 dots in 2 tiers)
-      const dots = displayWickDots.querySelectorAll('div > span');
+      // Update Top Dots (20 dots in 2 tiers)
+      // ':scope > div > span' skips the tier separator so only the 20 wick dots are styled
+      const dots = displayWickDots.querySelectorAll(':scope > div > span');
       dots.forEach((dot, idx) => {
         if (idx < currentLitWicks) {
           dot.className = 'w-2.5 h-2.5 rounded-full bg-gold-400 shadow-[0_0_8px_#facc15] transition-all duration-500';
@@ -965,12 +1319,13 @@
 
       // ROTATE WHEN LIGHTING ("this should rotate when lighting")
       if (isIncreasing && lampGroup && newCount > 0) {
-        const newlyLitIndex = newCount - 1; // 0 to 14
+        const newlyLitIndex = newCount - 1; // 0 to MAX_WICKS - 1
         const wickAngle = getWickAngle(newlyLitIndex);
 
         if (newCount === MAX_WICKS) {
-          // Grand Finale celebration: full 360-degree rotation!
+          // Grand Finale celebration: full 360-degree rotation + remaining wicks cascade alight
           celebrationSpinRemaining = 2 * Math.PI;
+          bonusIgniteAt = clock.getElapsedTime() + 0.6;
         } else {
           // Rotate to showcase newly lit wick facing front (+Z)
           const targetAngle = -wickAngle;
@@ -980,18 +1335,33 @@
         }
       }
 
+      // Finale cascade: off below 20; instantly on if the page loads already complete
+      if (currentLitWicks < MAX_WICKS) bonusIgniteAt = null;
+      else if (bonusIgniteAt === null) bonusIgniteAt = -999;
+
       // Update Dynamic Ambient Room Glow
       const glowSetting = getDynamicGlow(currentLitWicks);
       ambientRoomGlow.style.background = glowSetting.bg;
       ambientRoomGlow.style.opacity = glowSetting.opacity;
       ambientRoomGlow.style.transform = `scale(${glowSetting.scale})`;
 
+      // Party decor: beam/ray brightness, confetti density, ignition bursts.
+      // The first sync only restores state (no burst/finale on page load).
+      if (window.CeremonyDecor) {
+        CeremonyDecor.setLevel(currentLitWicks / MAX_WICKS);
+        if (decorSynced && isIncreasing) {
+          if (currentLitWicks === MAX_WICKS) CeremonyDecor.finale();
+          else CeremonyDecor.burst();
+        }
+        decorSynced = true;
+      }
+
       // Audio & Message Updates
       if (isIncreasing) {
         playWickIgniteSound(currentLitWicks);
       }
 
-      // Banner Text State for 15 wicks
+      // Banner Text State for 20 wicks
       if (currentLitWicks === 0) {
         bannerTitle.textContent = "Awaiting First Wick";
         bannerTitle.className = "font-serif text-lg md:text-xl font-bold tracking-widest text-gold-300 uppercase";
@@ -1003,7 +1373,7 @@
         bannerSub.textContent = `May the light dispel darkness and bring wisdom and prosperity • ${currentLitWicks} of ${MAX_WICKS} lit`;
         celebrationMessage.classList.remove('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
       } else if (currentLitWicks === LOWER_TIER_COUNT) {
-        bannerTitle.textContent = `Lower Tier Complete • 10 Wicks Lit`;
+        bannerTitle.textContent = `Lower Tier Complete • ${LOWER_TIER_COUNT} Wicks Lit`;
         bannerTitle.className = "font-serif text-lg md:text-xl font-bold tracking-widest text-gold-400 uppercase";
         bannerSub.textContent = `Ascending to the Crown Tier • Next guests step forward for the upper wicks ✨`;
         celebrationMessage.classList.remove('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
@@ -1013,8 +1383,8 @@
         bannerSub.textContent = `The sacred Pahana rises in full splendor • ${currentLitWicks} of ${MAX_WICKS} lit`;
         celebrationMessage.classList.remove('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
       } else {
-        // ALL 15 WICKS LIT - GRAND FINALE!
-        bannerTitle.textContent = "All 15 Wicks Shine in Full Radiance";
+        // ALL 20 WICKS LIT - GRAND FINALE!
+        bannerTitle.textContent = `All ${MAX_WICKS} Wicks Shine in Full Radiance`;
         bannerTitle.className = "font-serif text-xl md:text-3xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-gold-400 to-amber-200 drop-shadow-[0_0_20px_rgba(250,204,21,0.9)]";
         bannerSub.textContent = "සියලු පහන් දැල්විණි • Wishing you a luminous, joyful, and prosperous celebration!";
         celebrationMessage.classList.add('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
@@ -1092,6 +1462,10 @@
         window.setTestWicks(0);
       } else if (e.key === 'f' || e.key === 'F') {
         toggleFullscreen();
+      } else if (e.key === 't' || e.key === 'T') {
+        const testBar = document.getElementById('test-bar');
+        testBar.classList.toggle('hidden');
+        testBar.classList.toggle('flex');
       } else if (e.key === 'h' || e.key === 'H' || e.key === 'i' || e.key === 'I') {
         uiHeader.classList.toggle('opacity-0');
         uiFooter.classList.toggle('opacity-0');
@@ -1131,6 +1505,17 @@
     // START 3D ENGINE
     window.addEventListener('DOMContentLoaded', () => {
       init3D();
+      if (window.CeremonyDecor) {
+        // Beams and bokeh sit between the room glow (z 0) and the
+        // WebGL lamp (z 10); string lights and confetti float above the vignettes (z 20).
+        CeremonyDecor.init({
+          backZ: 5,
+          frontZ: 25,
+          confettiBase: 12,
+          confettiExtra: 45
+        });
+        CeremonyDecor.setLevel(currentLitWicks / MAX_WICKS);
+      }
       animate();
     });
   </script>
