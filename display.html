@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Christmas Forest Lantern Lighting</title>
+  <title>Christmas Lantern Lighting</title>
 
   <!-- Tailwind CSS (only for the small icon controls) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -163,8 +163,8 @@
       try {
         const now = audioCtx.currentTime;
         const note = MELODY[Math.min(Math.max(wickNumber - 1, 0), MELODY.length - 1)];
-        bell(N[note], now + 0.75, 0.32);   // rings as the pulse reaches the lantern
-        sleighBells(now + 0.7, 0.18);
+        bell(N[note], now + IGNITE_DELAY, 0.32);   // rings as the lantern ignites
+        sleighBells(now + Math.max(0, IGNITE_DELAY - 0.05), 0.18);
       } catch (e) {}
     }
 
@@ -179,31 +179,291 @@
     }
 
     // ========================================================================
-    // 3. SCENE CONSTANTS
-    //    The background is a real photo (Poly Haven "Snowy Forest Path 01", CC0),
-    //    cropped from its 8192x4096 panorama, projected on a sphere around the
-    //    camera from the spot it was shot. Its ground is an invisible plane at
-    //    y = -CAM_H, so 3D lanterns placed on that plane sit on the real path.
+    // 3. SCENES  (display.html = office, display.html?scene=forest = forest)
+    //    The background is a real photo seen through a virtual camera that
+    //    matches it, so the photo's ground becomes an invisible plane at
+    //    y = -CAM_H and 3D objects placed on it sit on the real snow.
+    //    - office: assets/vario-bg.jpg, a normal (pinhole) photo, already night
+    //    - forest: Poly Haven "Snowy Forest Path 01" (CC0), an 8192x4096 panorama
+    //      crop (assets/forest-path.jpg) graded from day to night in the shader
     // ========================================================================
     const DEG = Math.PI / 180;
-    const CROP_LON = [-56.25 * DEG, 56.25 * DEG];  // assets/forest-path.jpg covers this longitude band
-    const CROP_LAT = [-55.02 * DEG, 34.98 * DEG];  // ...and this latitude band (0 = horizon)
-    const CAM_H = 1.6;                 // camera height above the photo's ground (m)
+    const SCENE_ID = new URLSearchParams(location.search).get('scene') === 'forest' ? 'forest' : 'office';
+
+    // Glowing circuit traces (a "bus" line plus a branch to every lantern), with a
+    // pulse that travels to each lantern before it ignites. Set false to hide.
+    const SHOW_TRACES = true;
+
+    function seededRandom(seed) {                // mulberry32: same layout on every load
+      return () => {
+        seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+        let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // ---- office photo camera: level, ~84 deg horizontal field of view ----------
+    const OFFICE_CAM = { w: 2752, h: 1536, tanX: Math.tan(42 * DEG) };
+    OFFICE_CAM.tanY = OFFICE_CAM.tanX * OFFICE_CAM.h / OFFICE_CAM.w;
+    const OFFICE_CAM_H = 3.7;                   // estimated camera height above the car park (m)
+    // Ground point seen at photo position (u, v), 0..1 from the top-left
+    function officeGround(u, v) {
+      const dx = (u - 0.5) * 2 * OFFICE_CAM.tanX, dy = (0.5 - v) * 2 * OFFICE_CAM.tanY;
+      if (dy >= -0.01) return null;
+      const t = OFFICE_CAM_H / -dy;
+      return { x: dx * t, z: -t };
+    }
+    // 3D point at a given depth seen at photo position (u, v)
+    function officePoint(u, v, depth) {
+      return new THREE.Vector3((u - 0.5) * 2 * OFFICE_CAM.tanX * depth, (0.5 - v) * 2 * OFFICE_CAM.tanY * depth, -depth);
+    }
+
+    // ---- forest path geometry ---------------------------------------------------
     const PATH_X = 0.146;              // path centre line (x), path runs along -z
     const PATH_HALF = 0.6;             // half width of the path (m)
-    const LANTERN_SCALE = 2.0;         // model is 0.245 m; 2x reads well at distance
-    const LANTERN_DISTANCES = [3.2, 4.4, 5.8, 7.4, 9.3, 11.5, 14.0, 17.0, 20.5, 24.5];
 
-    // 20 lanterns: alternate left / right edge of the path, near to far
-    const LANTERNS = [];
-    LANTERN_DISTANCES.forEach((dz, k) => {
-      const offset = PATH_HALF + 0.28;
-      LANTERNS.push({ x: PATH_X - offset, z: -dz });
-      LANTERNS.push({ x: PATH_X + offset, z: -(dz + (LANTERN_DISTANCES[k + 1] ? (LANTERN_DISTANCES[k + 1] - dz) * 0.5 : 1.8)) });
+    const SCENES = {
+      office: {
+        image: 'assets/vario-bg.jpg', proj: 1, tan: [OFFICE_CAM.tanX, OFFICE_CAM.tanY],
+        camH: OFFICE_CAM_H, grade: 0, exposure: 0.45, bloomThreshold: 0.72,   // darkened so the lights stand out
+        // tight bloom: a wide radius spreads the bright logo/tree into a haze with
+        // visible rectangular edges against the black sky
+        bloomRadius: 0.22, bloomStrength: 0.8, bloomFinaleBoost: 0.15,
+        camPitch: 0, camFov: 48, finalePitch: 0, finaleFov: 3, drift: 0.45, panK: 0.15, panMax: 2.2 * DEG,
+        lanternScale: 2.3,
+        // brightly lit photo: warm light from the building + strong snow bounce
+        light: { moon: 0.25, hemi: [0xbcc8e6, 0x8a8f99, 1.1], fill: 1.0, envK: 1.4, ledOff: [0.09, 0.09, 0.1] },
+        bus: true, igniteDelay: 0.6,
+        // LED tree at the corner where the left building meets the red wall;
+        // presents around its base
+        tree: (() => { const g = officeGround(0.37, 0.66); return { x: g.x, z: g.z, h: 6.5, r: 2.0 }; })(),
+        // The circuit bus runs from the foreground across the car park and ends
+        // at the tree; at the finale the pulse runs the last stretch into it.
+        busA: officeGround(0.66, 0.95), busEnd: 'tree',   // bottom right -> tree
+        chips: [[0.3, -1], [0.5, 1], [0.7, -1]],   // IC chips along the bus: fraction of its length, side
+        // Snowy car park in photo uv (top-left origin): lanterns stay inside it
+        // ...and inside the "safe" middle of the photo, which stays on screen on
+        // 16:9, 16:10 and 4:3 displays, even with the finale zoom
+        groundArea: (u, v) => u > 0.2 && u < 0.8 && v < 0.86 && v > (u < 0.58 ? 0.665 : 0.665 + (u - 0.58) * 0.45),
+        // Two deer standing in one spot on the snow (ground x, z; yaw = the way
+        // they face, radians, 0 = toward the camera), grazing head-down until all
+        // the lanterns are lit, then lifting their heads. Lanterns keep clear.
+        deer: [
+          { model: 'models/deer-doe.glb', scale: 1, height: 1.6, pos: [-10.2, -19.6], yaw: 1.25 },   // left of the tree
+          { model: 'models/deer-stag.glb', scale: 1, height: 2.4, pos: [0.6, -17.0], yaw: 1.0 }
+        ],
+        // Logo painted onto the red wall in the photo's perspective: the wall's
+        // horizontals meet at a vanishing point to the left (~u -0.12, v 0.45), so
+        // the logo quad's top/bottom follow those lines. Corners TL, TR, BR, BL.
+        logoQuad: [[0.3843, 0.2192], [0.5707, 0.1340], [0.5707, 0.1919], [0.3843, 0.2616]],
+        logo: { pos: officePoint(0.4775, 0.174, 40), width: 1 }
+      },
+      forest: {
+        image: 'assets/forest-path.jpg', proj: 0,
+        lon: [-56.25 * DEG, 56.25 * DEG], lat: [-55.02 * DEG, 34.98 * DEG],   // band covered by the crop
+        camH: 1.6, grade: 1, exposure: 0.12, bloomThreshold: 0.62,
+        bloomRadius: 0.55, bloomStrength: 0.85, bloomFinaleBoost: 0.35,
+        camPitch: -7.5, camFov: 50, finalePitch: 9.5, finaleFov: 6, drift: 1.6, panK: 0.5, panMax: 30 * DEG,
+        lanternScale: 2.0,
+        bus: true, igniteDelay: 0.75,
+        light: { moon: 0.35, hemi: [0x1a2244, 0x05070d, 0.35], fill: 0, envK: 0.8, ledOff: [0.025, 0.025, 0.03] },
+        busA: { x: PATH_X, z: -1.0 }, busB: { x: PATH_X, z: -60.0 }, deer: [],
+        tree: { x: PATH_X, z: -40, h: 8.5, r: 2.7 },
+        // written across the sky above the path; the camera tilts up to it
+        logo: { pos: new THREE.Vector3(PATH_X, 9.0, -30), width: 5.6 }
+      }
+    };
+    const S = SCENES[SCENE_ID];
+    const BUS_ON = SHOW_TRACES && S.bus;           // circuit bus + a branch to every lantern
+    const IGNITE_DELAY = BUS_ON ? S.igniteDelay : 0.25;
+    const CAM_H = S.camH;
+    const LANTERN_SCALE = S.lanternScale;
+    const LOGO_POS = S.logo.pos;
+    const LOGO_WIDTH = S.logo.width;
+    const BUS_A = new THREE.Vector2(S.busA.x, S.busA.z);
+    // Office: the bus ends at the front edge of the tree
+    const BUS_B = S.busEnd === 'tree'
+      ? (() => { const t = new THREE.Vector2(S.tree.x, S.tree.z); return t.clone().sub(t.clone().sub(BUS_A).normalize().multiplyScalar(S.tree.r * 0.45)); })()
+      : new THREE.Vector2(S.busB.x, S.busB.z);
+    const BUS_DIR = BUS_B.clone().sub(BUS_A).normalize();
+    const BUS_LEN = BUS_B.distanceTo(BUS_A);
+    function alongBus(x, z) { return new THREE.Vector2(x, z).sub(BUS_A).dot(BUS_DIR); }
+
+    // ---- 3D decor -----------------------------------------------------------
+    // LED spiral Christmas tree: fills bottom-up with progress
+    const TREE_POS = new THREE.Vector3(S.tree.x, -CAM_H, S.tree.z);
+    const TREE_H = S.tree.h;
+    const TREE_R = S.tree.r;
+    const TREE_STRANDS = 8;
+    const TREE_LEDS_PER = 120;
+
+    // Forest only: the photo's snow rises into banks beside the road while the
+    // ground plane is flat, so objects out there are lifted (estimated profile).
+    function bankHeight(x) {
+      if (SCENE_ID !== 'forest') return 0;
+      const d = Math.abs(x - PATH_X);
+      const t = Math.min(1, Math.max(0, (d - (PATH_HALF + 0.35)) / 0.8));
+      return t * t * (3 - 2 * t) * 0.3;
+    }
+    // Where a raised object's base appears on the flat ground plane (for the
+    // background shader's light pools, shadows and trace branches)
+    function onPlane(x, y, z) {
+      const k = CAM_H / Math.max(0.05, -y);
+      return new THREE.Vector3(x * k, -CAM_H, z * k);
+    }
+
+    const GIFT_COLORS = [0xa3237c, 0xc25a22, 0x3a3ab8, 0xb8902e];
+
+    // Forest: gifts at the path edge, 20 lanterns scattered off the road on both sides
+    function forestLayout() {
+      const GIFT_OFFSET = PATH_HALF + 0.36;
+      const gifts = [
+        { x: PATH_X - GIFT_OFFSET, z: -3.8,  s: 0.3,  c: 0xa3237c },
+        { x: PATH_X + GIFT_OFFSET, z: -4.45, s: 0.26, c: 0xc25a22 },
+        { x: PATH_X - GIFT_OFFSET, z: -6.6,  s: 0.24, c: 0x3a3ab8 },
+        { x: PATH_X + GIFT_OFFSET, z: -7.45, s: 0.3,  c: 0xa3237c },
+        { x: PATH_X - GIFT_OFFSET, z: -10.4, s: 0.28, c: 0xb8902e },
+        { x: PATH_X + GIFT_OFFSET, z: -11.6, s: 0.26, c: 0x3a3ab8 },
+        { x: PATH_X - GIFT_OFFSET, z: -15.5, s: 0.3,  c: 0xc25a22 }
+      ];
+      // Wide spacing that grows with distance; relaxed a little only if 20 do not fit
+      for (let relax = 1.0; relax > 0.5; relax -= 0.05) {
+        const rnd = seededRandom(20261224);
+        const out = [];
+        const minGap = (z) => (0.95 + 0.075 * Math.abs(z)) * relax;
+        for (let tries = 0; out.length < 20 && tries < 30000; tries++) {
+          const z = -(3.4 + 30 * rnd());
+          const side = rnd() < 0.5 ? -1 : 1;
+          const x = PATH_X + side * (PATH_HALF + 0.18 + 1.0 * rnd());
+          const clear = (px, pz, gap) => Math.hypot(x - px, z - pz) >= gap;
+          if (!out.every((o) => clear(o.x, o.z, minGap(z)))) continue;
+          if (!gifts.every((g) => clear(g.x, g.z, 0.5))) continue;
+          out.push({ x, z, y: -CAM_H + bankHeight(x) });
+        }
+        if (out.length === 20) return { lanterns: out.sort((p, q) => q.z - p.z), gifts };
+      }
+      throw new Error('Could not place 20 lanterns');
+    }
+
+    // Office: 20 lanterns scattered on both sides of the circuit bus that runs
+    // across the car park to the tree (lit in order along it); the presents sit
+    // around the base of the tree. Seeded, so identical on every load.
+    function officeUV(x, z) {
+      return [0.5 + (x / -z) / (2 * OFFICE_CAM.tanX), 0.5 + (CAM_H / -z) / (2 * OFFICE_CAM.tanY)];
+    }
+    // Ground footprint of each deer (body ~2 m long), kept clear by the layout
+    const DEER_SAMPLES = (S.deer || []).flatMap((d) => [-1.2, -0.6, 0, 0.6, 1.2].map((k) =>
+      ({ x: d.pos[0] + Math.sin(d.yaw) * k, z: d.pos[1] + Math.cos(d.yaw) * k })));
+    // Each deer's box on screen (photo uv), so no lantern shows behind one
+    const DEER_SCREEN = SCENE_ID === 'office' ? (S.deer || []).map((d) => {
+      const [u, v] = officeUV(d.pos[0], d.pos[1]);
+      const depth = -d.pos[1];
+      const w = 1.6 / depth / (2 * OFFICE_CAM.tanX), h = d.height / depth / (2 * OFFICE_CAM.tanY);
+      return [u - w, u + w, v - h - 0.01, v + 0.03];
+    }) : [];
+    // IC chips beside the bus (along, side), reserved before the lanterns are
+    // placed: no lantern stands on them and no branch leaves the bus beside them
+    const CHIP_OFF = 0.05 + 0.4 + 0.6;          // bus edge + pin gap + half body
+    const CHIP_SLOTS = S.chips ? S.chips.map(([f, side]) => ({ a: f * BUS_LEN, side })) : [];
+    function chipCentre(c) {
+      const perp = new THREE.Vector2(-BUS_DIR.y, BUS_DIR.x);
+      return { x: BUS_A.x + BUS_DIR.x * c.a + perp.x * CHIP_OFF * c.side, z: BUS_A.y + BUS_DIR.y * c.a + perp.y * CHIP_OFF * c.side };
+    }
+    function officeLayout() {
+      const gr = seededRandom(7);
+      const gifts = [0, 1, 2, 3, 4, 5, 6].map((k) => {
+        const ang = Math.PI * 0.15 + k * (Math.PI * 1.7 / 6) + (gr() - 0.5) * 0.3;   // front arc of the tree
+        const r = S.tree.r + 0.35 + gr() * 0.5;
+        return { x: S.tree.x + Math.sin(ang) * r, z: S.tree.z + Math.cos(ang) * r, s: 0.3 + gr() * 0.14, c: GIFT_COLORS[k % 4] };
+      });
+      const perp = new THREE.Vector2(-BUS_DIR.y, BUS_DIR.x);
+      const aspect = OFFICE_CAM.w / OFFICE_CAM.h;
+      // Sampled evenly on screen (photo uv) so the lanterns spread across the
+      // whole car park, left to right, and each reads clearly
+      for (let relax = 1.0; relax > 0.3; relax -= 0.05) {
+        const rnd = seededRandom(20261226);
+        const out = [];
+        for (let tries = 0; out.length < 20 && tries < 40000; tries++) {
+          const u = 0.2 + 0.6 * rnd(), v = 0.665 + 0.2 * rnd();
+          if (!S.groundArea(u, v)) continue;
+          const g = officeGround(u, v);
+          const x = g.x, z = g.z;
+          const rel = new THREE.Vector2(x - BUS_A.x, z - BUS_A.y);
+          const along = rel.dot(BUS_DIR), off = rel.dot(perp);
+          if (along < -0.8 || along > BUS_LEN - 1.0 || Math.abs(off) < 1.1 || Math.abs(off) > 6.5) continue;   // near, not on, the main line
+          if (Math.hypot(x - S.tree.x, z - S.tree.z) < S.tree.r + 2.0) continue;
+          if (!gifts.every((q) => Math.hypot(x - q.x, z - q.z) > 1.3)) continue;
+          if (!DEER_SAMPLES.every((p) => Math.hypot(x - p.x, z - p.z) > 2.4)) continue;
+          if (CHIP_SLOTS.some((c) => { const q = chipCentre(c); return Math.hypot(x - q.x, z - q.z) < 2.2; })) continue;
+          if (DEER_SCREEN.some((b) => u > b[0] && u < b[1] && v > b[2] && v < b[3])) continue;
+          const ok = out.every((o) => Math.hypot(x - o.x, z - o.z) > 2.0 * relax &&
+            Math.hypot((u - o.u) * aspect, v - o.v) > 0.125 * relax);
+          if (!ok) continue;
+          out.push({ x, z, y: -CAM_H, u, v });
+        }
+        if (out.length === 20) return { lanterns: out.sort((p, q) => alongBus(p.x, p.z) - alongBus(q.x, q.z)), gifts };
+      }
+      throw new Error('Could not place 20 lanterns');
+    }
+
+    // Homography (4 point pairs) as a row-major 3x3, used to map photo uv to logo uv
+    function homography(src, dst) {
+      const A = [], b = [];
+      for (let i = 0; i < 4; i++) {
+        const [x, y] = src[i], [u, v] = dst[i];
+        A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+        A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+      }
+      for (let c = 0; c < 8; c++) {
+        let piv = c;
+        for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+        [A[c], A[piv]] = [A[piv], A[c]]; [b[c], b[piv]] = [b[piv], b[c]];
+        for (let r = 0; r < 8; r++) {
+          if (r === c) continue;
+          const f = A[r][c] / A[c][c];
+          for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+          b[r] -= f * b[c];
+        }
+      }
+      const h = b.map((v, i) => v / A[i][i]);
+      return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+    }
+
+    const LAYOUT = SCENE_ID === 'forest' ? forestLayout() : officeLayout();
+    const LANTERNS = LAYOUT.lanterns;   // lit nearest-first
+    const GIFTS = LAYOUT.gifts;
+    const LANTERN_PLANE = LANTERNS.map((p) => onPlane(p.x, p.y, p.z));
+
+    // Branch taps on the bus: near each lantern's own position along it, but at
+    // least TAP_GAP apart from the previous tap on the same side, so parallel
+    // branches never merge into one line.
+    const TAP_GAP = 0.55;
+    const TAPS = (() => {
+      const perp = new THREE.Vector2(-BUS_DIR.y, BUS_DIR.x);
+      const info = LANTERN_PLANE.map((p) => {
+        const rel = new THREE.Vector2(p.x - BUS_A.x, p.z - BUS_A.y);
+        return { along: rel.dot(BUS_DIR), side: Math.sign(rel.dot(perp)) || 1 };
+      });
+      const lo = 0.35, hi = BUS_LEN - 0.35;
+      const taps = info.map((o) => Math.min(hi, Math.max(lo, o.along)));
+      [-1, 1].forEach((side) => {
+        const idx = info.map((o, i) => (o.side === side ? i : -1)).filter((i) => i >= 0).sort((a, b) => taps[a] - taps[b]);
+        const zones = CHIP_SLOTS.filter((c) => c.side === side).map((c) => [c.a - 1.4, c.a + 1.4]);
+        const clearZone = (t) => { for (const [z0, z1] of zones) if (t > z0 && t < z1) return t < (z0 + z1) / 2 ? z0 : z1; return t; };
+        if (idx.length) taps[idx[0]] = clearZone(taps[idx[0]]);
+        for (let n = 1; n < idx.length; n++) taps[idx[n]] = clearZone(Math.max(taps[idx[n]], taps[idx[n - 1]] + TAP_GAP));
+        for (let n = 1; n < idx.length; n++) if (taps[idx[n]] < taps[idx[n - 1]] + TAP_GAP) taps[idx[n]] = clearZone(taps[idx[n - 1]] + TAP_GAP);
+        for (let n = idx.length - 2; n >= 0; n--) if (taps[idx[n + 1]] > hi) { taps[idx[n + 1]] = hi; }
+        for (let n = idx.length - 2; n >= 0; n--) taps[idx[n]] = Math.min(taps[idx[n]], taps[idx[n + 1]] - TAP_GAP);
+      });
+      return taps;
+    })();
+
+    const CHIPS = [0, 1, 2].map((i) => {
+      const c = CHIP_SLOTS[i];
+      return c ? new THREE.Vector3(c.a, CHIP_OFF * c.side, 1) : new THREE.Vector3(0, 0, 0);
     });
-
-    const LOGO_POS = new THREE.Vector3(PATH_X, -CAM_H + 2.4, -31);
-    const LOGO_WIDTH = 6.5;
 
     // ========================================================================
     // 4. BACKGROUND SHADER: night grade + lantern light on the real snow +
@@ -218,9 +478,12 @@
     `;
     const BG_FRAG = `
       #define NL 20
-      uniform sampler2D uForest;
+      uniform sampler2D uForest;   // the background photo
+      uniform float uProj;         // 0 = equirectangular crop (forest), 1 = pinhole photo (office)
       uniform vec2 uLon;
       uniform vec2 uLat;
+      uniform vec2 uTan;           // pinhole: tan(half fov) x, y
+      uniform float uGrade;        // 1 = grade a daytime photo to night
       uniform float uH;
       uniform float uTime;
       uniform float uExposure;
@@ -230,7 +493,19 @@
       uniform float uBusLitTo;     // bus glows from the camera out to this distance (m)
       uniform float uPulse;        // distance of the travelling pulse head (m), < 0 = none
       uniform float uFinale;       // 0..1
-      uniform float uPathX;
+      uniform vec2 uBusA;          // circuit "bus" line on the ground (x, z)
+      uniform vec2 uBusB;
+      uniform float uTreeLit;
+      uniform vec2 uTreePos;
+      uniform vec3 uGift[7];       // x, z, size
+      uniform float uTraces;       // 1 = draw circuit traces on the path, 0 = off
+      uniform vec3 uDeer[3];       // deer on the ground: x, z, shadow radius (0 = none)
+      uniform float uTap[NL];      // where each lantern's branch leaves the bus (m along it)
+      uniform vec3 uChip[3];       // IC chips by the bus: along, signed offset, on
+      uniform float uLogoOn;       // office: logo painted on the wall
+      uniform sampler2D uLogo;
+      uniform mat3 uLogoH;         // photo uv -> logo uv homography
+      uniform float uReveal;       // logo reveal 0..1
       varying vec3 vDir;
 
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -249,16 +524,18 @@
         vec3 d = normalize(vDir);
         float lon = atan(d.x, -d.z);
         float lat = asin(clamp(d.y, -1.0, 1.0));
-        vec2 uv = vec2((lon - uLon.x) / (uLon.y - uLon.x), (lat - uLat.x) / (uLat.y - uLat.x));
+        vec2 uv = uProj < 0.5
+          ? vec2((lon - uLon.x) / (uLon.y - uLon.x), (lat - uLat.x) / (uLat.y - uLat.x))
+          : vec2(0.5 + (d.x / max(1e-3, -d.z)) / (2.0 * uTan.x), 0.5 + (d.y / max(1e-3, -d.z)) / (2.0 * uTan.y));
         vec3 src = pow(texture2D(uForest, clamp(uv, 0.001, 0.999)).rgb, vec3(2.2));
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
 
-        // Day-for-night: desaturate, cool, darken
-        vec3 col = mix(vec3(l), src, 0.2) * vec3(0.46, 0.6, 1.0) * uExposure;
+        // Day-for-night (forest): desaturate, cool, darken. A night photo is used as is.
+        vec3 col = uGrade > 0.5 ? mix(vec3(l), src, 0.2) * vec3(0.46, 0.6, 1.0) * uExposure : src * uExposure;
 
         // Replace the bright daytime sky with a deep night sky + stars
         float blu = src.b - src.r;
-        float sky = smoothstep(0.03, 0.14, blu) * smoothstep(0.18, 0.45, l) * smoothstep(-0.01, 0.08, d.y);
+        float sky = uGrade * smoothstep(0.03, 0.14, blu) * smoothstep(0.18, 0.45, l) * smoothstep(-0.01, 0.08, d.y);
         vec3 skyCol = mix(vec3(0.006, 0.009, 0.028), vec3(0.002, 0.003, 0.012), smoothstep(0.0, 0.6, d.y));
         vec2 sc = vec2(lon * 260.0, lat * 260.0);
         float star = step(0.9965, hash(floor(sc))) * (0.5 + 0.5 * sin(uTime * 2.0 + hash(floor(sc) + 3.0) * 40.0));
@@ -278,42 +555,116 @@
             ao *= 1.0 - 0.55 * exp(-dist * dist * 90.0);           // contact shadow
             light += uLanternLit[i] * (1.0 / (1.0 + dist * dist * 12.0)) * exp(-dist * 1.1);
           }
+          for (int k = 0; k < 7; k++) {
+            float dg = length(g - uGift[k].xy) / uGift[k].z;
+            ao *= 1.0 - 0.5 * exp(-dg * dg * 6.0);
+          }
+          for (int k = 0; k < 3; k++) {
+            if (uDeer[k].z <= 0.0) continue;
+            float dd = length(g - uDeer[k].xy) / uDeer[k].z;
+            ao *= 1.0 - 0.6 * exp(-dd * dd * 3.0);                   // soft shadow under the deer
+          }
           col *= mix(1.0, ao, groundK);
           // Warm lantern light on the white snow (snow albedo ~ photo luminance)
           col += l * light * vec3(1.0, 0.52, 0.18) * 0.6 * groundK;
 
+          // Light from the light tree
+          float dTree = length(g - uTreePos);
+          float light2 = uTreeLit * 1.1 / (1.0 + dTree * dTree * 0.12);
+          vec3 decoCol = mix(vec3(1.0, 0.78, 0.5), brand(-g.y * 0.03 - uTime * 0.1), uFinale * 0.7);
+          col += l * light2 * decoCol * 0.45 * groundK;
+
           // ---- PCB traces under the snow --------------------------------------
           float w = max(0.012, t * 0.0016);   // widen with distance to stay crisp
           float aa = fwidth(g.y) + fwidth(g.x);
-          float busL = segDist(g, vec2(uPathX - 0.05, -1.0), vec2(uPathX - 0.05, -60.0));
-          float busR = segDist(g, vec2(uPathX + 0.05, -1.0), vec2(uPathX + 0.05, -60.0));
+          vec2 bd = normalize(uBusB - uBusA);
+          vec2 bp = vec2(-bd.y, bd.x);
+          float busLen = length(uBusB - uBusA);
+          float busL = segDist(g, uBusA - bp * 0.05, uBusB - bp * 0.05);
+          float busR = segDist(g, uBusA + bp * 0.05, uBusB + bp * 0.05);
           float bus = min(busL, busR);
-          float along = -g.y;                 // distance along the path
+          float along = dot(g - uBusA, bd);   // distance along the bus
           float busOn = smoothstep(uBusLitTo + 0.3, uBusLitTo - 0.3, along);
           float pulse = uPulse > 0.0 ? exp(-pow(along - uPulse, 2.0) * 3.0) : 0.0;
           float traceI = (busOn * 0.6 + pulse * 2.5) * (1.0 - smoothstep(w - aa, w + aa, bus));
           float glowI = (busOn * 0.12 + pulse * 0.6) * exp(-bus * bus / (w * w * 30.0));
 
+          // The whole board shows faintly before it is lit (etched copper)
+          float base = 0.2 * (1.0 - smoothstep(w - aa, w + aa, bus));
+
+          // Branches: each lantern has its own tap on the bus (uTap, spaced so
+          // neighbours never share one). The trace leaves the bus at a right
+          // angle, turns 45 degrees and runs straight into the lantern's via.
           for (int i = 0; i < NL; i++) {
             vec2 lp = uLanternPos[i].xz;
-            float side = sign(lp.x - uPathX);
-            float span = abs(lp.x - uPathX) - 0.05;
-            vec2 a = vec2(uPathX + side * 0.05, lp.y + span * 0.55);
-            vec2 b = vec2(uPathX + side * (0.05 + span * 0.55), lp.y);
-            vec2 c = vec2(lp.x - side * 0.14, lp.y);
-            float br = min(segDist(g, a, b), segDist(g, b, c));
-            float via = abs(length(g - c) - 0.05);
-            float viaB = abs(length(g - a) - 0.035);
-            float shape = min(br, min(via, viaB));
-            traceI += uBranchLit[i] * 0.75 * (1.0 - smoothstep(w - aa, w + aa, shape));
+            vec2 q = uBusA + bd * uTap[i];
+            float sd = dot(lp - q, bp);
+            float side = sd >= 0.0 ? 1.0 : -1.0;
+            float da = dot(lp - q, bd);                 // along-bus offset to cover
+            float span = max(0.0, abs(sd) - 0.05 - 0.16);
+            float k = min(abs(da), span);               // diagonal length
+            vec2 p0 = q + bp * side * 0.05;             // pad on the bus edge
+            vec2 p1 = p0 + bp * side * (span - k);      // straight out...
+            vec2 p2 = p1 + bp * side * k + bd * sign(da) * k;   // ...45 degree turn...
+            vec2 c = lp - bp * side * 0.16;             // ...to the via by the lantern
+            float br = min(segDist(g, p0, p1), min(segDist(g, p1, p2), segDist(g, p2, c)));
+            float via = abs(length(g - c) - 0.06);
+            float pad = abs(length(g - p0) - 0.035);
+            float shape = min(br, min(via, pad));
+            float line = 1.0 - smoothstep(w - aa, w + aa, shape);
+            base = max(base, 0.16 * line);
+            traceI += uBranchLit[i] * 0.85 * line;
             glowI += uBranchLit[i] * 0.1 * exp(-shape * shape / (w * w * 30.0));
           }
+
+          // IC chips soldered onto the bus: body outline, pin-1 dot and pins;
+          // the pins on the bus side run to the bus. They light as the bus reaches them.
+          for (int j = 0; j < 3; j++) {
+            if (uChip[j].z < 0.5) continue;
+            float cs = uChip[j].y >= 0.0 ? 1.0 : -1.0;
+            vec2 cc = uBusA + bd * uChip[j].x + bp * uChip[j].y;
+            vec2 lc = vec2(dot(g - cc, bd), dot(g - cc, bp) * cs);   // local: x along, y away from bus
+            vec2 hs = vec2(1.05, 0.6);
+            vec2 e = abs(lc) - hs;
+            float box = max(e.x, e.y);
+            float outline = abs(box);
+            float inside = 1.0 - smoothstep(-0.02, 0.02, box);
+            // pins every 0.2 m on both long sides; bus-side pins reach the bus
+            float px = abs(lc.x - (floor((lc.x + 0.875) / 0.25 + 0.5) * 0.25 - 0.875));
+            float pinReach = lc.y < 0.0 ? (abs(uChip[j].y) - hs.y - 0.05) : 0.25;
+            float pinY = lc.y < 0.0 ? (-lc.y - hs.y) : (lc.y - hs.y);
+            float pin = (abs(lc.x) < 0.9 && pinY > 0.0 && pinY < pinReach) ? px : 1e3;
+            float dot1 = length(lc - vec2(-0.78, 0.34)) - 0.07;
+            float shape = min(min(outline, pin), max(dot1, 0.0));
+            float line = 1.0 - smoothstep(w - aa, w + aa, shape);
+            float on = smoothstep(uBusLitTo - 0.3, uBusLitTo - 1.2, uChip[j].x) + uFinale;
+            base = max(base, 0.22 * line);
+            traceI += min(on, 1.0) * (0.8 * line + 0.12 * inside);
+            glowI += min(on, 1.0) * 0.12 * exp(-shape * shape / (w * w * 30.0));
+          }
+          traceI += base * (1.0 - uFinale);
           vec3 copper = vec3(1.0, 0.6, 0.22);
           vec3 traceCol = mix(copper, brand(along * 0.035 - uTime * 0.12), uFinale);
-          col += traceCol * (traceI + glowI) * (0.9 + 0.6 * uFinale) * groundK;
+          col += traceCol * (traceI + glowI) * (0.9 + 0.6 * uFinale) * groundK * uTraces;
         }
+        vec2 uvTop = vec2(uv.x, 1.0 - uv.y);
+        // ---- Logo on the wall, in the wall's perspective ----
+        if (uLogoOn > 0.5) {
+          vec3 q = uLogoH * vec3(uvTop, 1.0);
+          vec2 luv = q.xy / q.z;
+          if (luv.x >= 0.0 && luv.x <= 1.0 && luv.y >= 0.0 && luv.y <= 1.0) {
+            // trim the image's 1px semi-transparent border so no outline box shows
+            float inner = smoothstep(0.0, 0.03, luv.x) * smoothstep(1.0, 0.97, luv.x) * smoothstep(0.0, 0.08, luv.y) * smoothstep(1.0, 0.92, luv.y);
+            float m = texture2D(uLogo, vec2(luv.x, 1.0 - luv.y)).a * inner;
+            float edge = uReveal * 1.15 - 0.075;
+            float shown = smoothstep(edge + 0.02, edge - 0.02, luv.x);
+            float sweep = exp(-pow((luv.x - edge) * 40.0, 2.0)) * step(0.01, uReveal) * step(uReveal, 0.99);
+            col += vec3(1.0, 0.93, 0.82) * m * shown * 2.4 + vec3(1.0, 0.7, 0.35) * sweep * (0.25 + m * 2.0) * 0.6;
+          }
+        }
+
         // Low mist hugging the horizon, symmetric above/below so there is no seam
-        col = mix(col, vec3(0.006, 0.009, 0.02), exp(-abs(d.y) * 9.0) * 0.6);
+        col = mix(col, vec3(0.006, 0.009, 0.02), exp(-abs(d.y) * 9.0) * 0.6 * uGrade);
         gl_FragColor = vec4(col, 1.0);
       }
     `;
@@ -437,8 +788,10 @@
     const branchLit = new Array(MAX_WICKS).fill(0);
     const igniteAt = new Array(MAX_WICKS).fill(null);   // clock time the flame ignites
     let pulse = { from: 0, to: 0, start: -10, dur: 0.8 };
+    let tailPulse = null;           // finale: the pulse runs on from the last lantern into the tree
     let busTarget = 0, busNow = 0;
     let finaleStart = null;
+    const camPan = { yaw: 0, now: 0, until: 0 };
 
     function initScene() {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -454,24 +807,39 @@
       clock = new THREE.Clock();
 
       // Background photo sphere
-      const forestTex = new THREE.TextureLoader().load('assets/forest-path.jpg');
+      const forestTex = new THREE.TextureLoader().load(S.image);
       forestTex.minFilter = THREE.LinearMipmapLinearFilter;
       forestTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       bgMaterial = new THREE.ShaderMaterial({
         uniforms: {
           uForest: { value: forestTex },
-          uLon: { value: new THREE.Vector2(CROP_LON[0], CROP_LON[1]) },
-          uLat: { value: new THREE.Vector2(CROP_LAT[0], CROP_LAT[1]) },
+          uProj: { value: S.proj },
+          uLon: { value: new THREE.Vector2(...(S.lon || [0, 1])) },
+          uLat: { value: new THREE.Vector2(...(S.lat || [0, 1])) },
+          uTan: { value: new THREE.Vector2(...(S.tan || [1, 1])) },
+          uGrade: { value: S.grade },
           uH: { value: CAM_H },
           uTime: { value: 0 },
-          uExposure: { value: 0.12 },
-          uLanternPos: { value: LANTERNS.map((p) => new THREE.Vector3(p.x, -CAM_H, p.z)) },
+          uExposure: { value: S.exposure },
+          uLanternPos: { value: LANTERN_PLANE },
           uLanternLit: { value: lanternLit.slice() },
           uBranchLit: { value: branchLit.slice() },
           uBusLitTo: { value: 0 },
           uPulse: { value: -1 },
           uFinale: { value: 0 },
-          uPathX: { value: PATH_X }
+          uBusA: { value: BUS_A },
+          uBusB: { value: BUS_B },
+          uTraces: { value: BUS_ON ? 1 : 0 },
+          uDeer: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
+          uTap: { value: TAPS.slice() },
+          uChip: { value: CHIPS },
+          uLogoOn: { value: S.logoQuad ? 1 : 0 },
+          uLogo: { value: S.logoQuad ? new THREE.TextureLoader().load('assets/variosystems-logo.webp') : new THREE.DataTexture(new Uint8Array(4), 1, 1) },
+          uLogoH: { value: S.logoQuad ? new THREE.Matrix3().set(...homography(S.logoQuad, [[0, 0], [1, 0], [1, 1], [0, 1]])) : new THREE.Matrix3() },
+          uReveal: { value: 0 },
+          uTreeLit: { value: 0 },
+          uTreePos: { value: new THREE.Vector2(TREE_POS.x, TREE_POS.z) },
+          uGift: { value: GIFTS.map((g) => new THREE.Vector3(g.x, g.z, g.s * 0.9)) }
         },
         vertexShader: BG_VERT,
         fragmentShader: BG_FRAG,
@@ -489,7 +857,14 @@
       const moon = new THREE.DirectionalLight(0x8fa6ff, 0.35);
       moon.position.set(-6, 10, -4);
       scene.add(moon);
-      scene.add(new THREE.HemisphereLight(0x1a2244, 0x05070d, 0.35));
+      moon.intensity = S.light.moon;
+      scene.add(new THREE.HemisphereLight(S.light.hemi[0], S.light.hemi[1], S.light.hemi[2]));
+      if (S.light.fill > 0) {
+        // warm light spilling from the lit building toward the camera
+        const fill = new THREE.DirectionalLight(0xffd9a8, S.light.fill);
+        fill.position.set(2, 8, -40);
+        scene.add(fill);
+      }
 
       // Point-light pool: moved each frame to the nearest lit lanterns
       for (let i = 0; i < 6; i++) {
@@ -501,11 +876,15 @@
       buildSnow();
       buildLogo();
       loadLanterns();
+      buildLightTree();
+      buildGifts();
+      buildSparks();
+      loadDeer();
 
       // Post-processing: bloom, then gamma
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
-      bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.85, 0.55, 0.62);
+      bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), S.bloomStrength, S.bloomRadius, S.bloomThreshold);
       composer.addPass(bloomPass);
       composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
 
@@ -552,7 +931,7 @@
         uniforms: {
           uTime: { value: 0 },
           uPixelRatio: { value: renderer.getPixelRatio() },
-          uLanternPos: { value: LANTERNS.map((p) => new THREE.Vector3(p.x, -CAM_H, p.z)) },
+          uLanternPos: { value: LANTERNS.map((p) => new THREE.Vector3(p.x, p.y, p.z)) },
           uLanternLit: { value: lanternLit.slice() },
           uBox: { value: box },
           uH: { value: CAM_H },
@@ -571,6 +950,10 @@
     }
 
     function buildLogo() {
+      if (S.logoQuad) {                     // office: the logo is drawn in the background shader
+        logoMaterial = { uniforms: { uTime: { value: 0 }, uReveal: { value: 0 } } };
+        return;
+      }
       // Use the logo's alpha as a mask so the black wordmark becomes light
       const tex = new THREE.TextureLoader().load('assets/variosystems-logo.webp');
       tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -644,12 +1027,12 @@
               o.renderOrder = 2;
             } else {
               o.material = o.material.clone();
-              o.material.envMapIntensity = 0.8;
+              o.material.envMapIntensity = S.light.envK;
             }
           });
 
           const holder = new THREE.Group();
-          holder.position.set(p.x, -CAM_H - 0.015, p.z);
+          holder.position.set(p.x, p.y - 0.015, p.z);
           holder.rotation.y = (Math.random() - 0.5) * 1.2;
           holder.scale.setScalar(LANTERN_SCALE);
           holder.add(g);
@@ -678,6 +1061,287 @@
       }, undefined, (err) => console.error('Lantern model failed to load:', err));
     }
 
+    // ---------------------------------------------------------------- LEDs
+    const LED_OFF = new THREE.Color(...S.light.ledOff);   // unlit bulb
+    const LED_WARM = new THREE.Color(2.0, 1.45, 0.8);
+    const BRAND_LED = [new THREE.Color(2.4, 0.55, 1.6), new THREE.Color(2.4, 1.15, 0.5), new THREE.Color(0.9, 0.9, 2.6), new THREE.Color(2.4, 1.9, 0.7)];
+    const tmpColor = new THREE.Color();
+    let treeMesh, starMesh, starGlow;
+    const treeMeta = [];
+    let treeLevel = 0;
+
+    function makeLEDs(count, radius) {
+      const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(radius, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), count);
+      mesh.frustumCulled = false;
+      return mesh;
+    }
+
+    function brandChase(phase, out) {
+      const f = ((phase % 1) + 1) % 1 * BRAND_LED.length;
+      const a = BRAND_LED[Math.floor(f)], b = BRAND_LED[(Math.floor(f) + 1) % BRAND_LED.length];
+      return out.copy(a).lerp(b, f - Math.floor(f));
+    }
+
+    function buildLightTree() {
+      treeMesh = makeLEDs(TREE_STRANDS * TREE_LEDS_PER, 0.045);
+      const m = new THREE.Matrix4();
+      let idx = 0;
+      for (let st = 0; st < TREE_STRANDS; st++) {
+        for (let j = 0; j < TREE_LEDS_PER; j++) {
+          const u = j / (TREE_LEDS_PER - 1);
+          const r = TREE_R * Math.pow(1 - u, 1.05) + 0.04;
+          const ang = (st / TREE_STRANDS) * Math.PI * 2 + u * Math.PI * 2 * 1.25;
+          m.makeTranslation(TREE_POS.x + Math.sin(ang) * r, TREE_POS.y + 0.12 + u * TREE_H * 0.94, TREE_POS.z + Math.cos(ang) * r);
+          treeMesh.setMatrixAt(idx, m);
+          treeMesh.setColorAt(idx, LED_OFF);
+          treeMeta.push({ u, st, seed: Math.random() * 10 });
+          idx++;
+        }
+      }
+      scene.add(treeMesh);
+
+      // Gold star topper
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 0.2 : 0.48;
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+        if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      shape.closePath();
+      const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2 });
+      starGeo.center();
+      starMesh = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.18, 0.05), toneMapped: false }));
+      starMesh.position.set(TREE_POS.x, TREE_POS.y + TREE_H + 0.45, TREE_POS.z);
+      scene.add(starMesh);
+      starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: 0xffd27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
+      starGlow.position.copy(starMesh.position);
+      starGlow.scale.set(3.2, 3.2, 1);
+      scene.add(starGlow);
+    }
+
+    function buildGifts() {
+      const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xc9a040, metalness: 0.75, roughness: 0.4, envMapIntensity: 0.35 });
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0x5c6680, roughness: 1.0, metalness: 0, envMapIntensity: 0.15 });
+      GIFTS.forEach((gf, i) => {
+        const g = new THREE.Group();
+        const sz = gf.s;
+        const h = sz * (0.7 + (i % 3) * 0.15);
+        // Darkened: in moonlight the wrapping should read dim, coloured mainly where a lantern lights it
+        const wrap = new THREE.MeshStandardMaterial({ color: new THREE.Color(gf.c).multiplyScalar(0.55), roughness: 0.85, metalness: 0.0, envMapIntensity: 0.2 });
+        const box = new THREE.Mesh(new THREE.BoxGeometry(sz, h, sz), wrap);
+        box.position.y = h / 2;
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.01, h * 1.01, sz * 0.13), ribbonMat);
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(sz * 0.13, h * 1.01, sz * 1.01), ribbonMat);
+        r1.position.y = r2.position.y = h / 2;
+        const loopGeo = new THREE.TorusGeometry(sz * 0.12, sz * 0.028, 8, 20);
+        const l1 = new THREE.Mesh(loopGeo, ribbonMat);
+        l1.position.set(-sz * 0.1, h + sz * 0.1, 0);
+        l1.rotation.z = 0.55;
+        const l2 = l1.clone();
+        l2.position.x = sz * 0.1;
+        l2.rotation.z = -0.55;
+        const dust = new THREE.Mesh(new THREE.BoxGeometry(sz * 0.96, 0.014, sz * 0.92), snowMat);
+        dust.position.set(sz * 0.01, h + 0.007, -sz * 0.02);
+        g.add(box, r1, r2, l1, l2, dust);
+        g.position.set(gf.x, -CAM_H - 0.012, gf.z);
+        g.rotation.y = (i * 1.7) % Math.PI;
+        scene.add(g);
+      });
+    }
+
+    // Glowing sparks that rise from the circuit as the pulse passes
+    const SPARK_COUNT = 260;
+    let sparkGeo, sparkData, sparkPoints;
+    function buildSparks() {
+      sparkGeo = new THREE.BufferGeometry();
+      sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARK_COUNT * 3), 3));
+      sparkGeo.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(SPARK_COUNT), 1));
+      sparkData = Array.from({ length: SPARK_COUNT }, () => ({ life: 0, max: 1, x: 0, y: -100, z: 0, vy: 0, ph: 0 }));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uPixelRatio: { value: renderer.getPixelRatio() }, uFinale: { value: 0 } },
+        vertexShader: `
+          attribute float aAlpha; varying float vA; uniform float uPixelRatio;
+          void main() { vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = uPixelRatio * 7.0 * (6.0 / -mv.z) + 1.0; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `
+          varying float vA; uniform float uFinale;
+          void main() { float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r) * vA;
+            vec3 c = mix(vec3(2.2, 1.4, 0.6), vec3(1.6, 0.9, 2.2), uFinale * 0.5);
+            gl_FragColor = vec4(c * a, a); }`,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+      });
+      sparkPoints = new THREE.Points(sparkGeo, mat);
+      sparkPoints.frustumCulled = false;
+      scene.add(sparkPoints);
+    }
+    let sparkCursor = 0;
+    function emitSpark(x, y, z, spread) {
+      const sp = sparkData[sparkCursor];
+      sparkCursor = (sparkCursor + 1) % SPARK_COUNT;
+      sp.x = x + (Math.random() - 0.5) * spread;
+      sp.y = y;
+      sp.z = z + (Math.random() - 0.5) * spread;
+      sp.vy = 0.35 + Math.random() * 0.6;
+      sp.ph = Math.random() * 6;
+      sp.max = sp.life = 1.6 + Math.random() * 1.6;
+    }
+    function updateSparks(dt, t, finaleK) {
+      const pos = sparkGeo.attributes.position.array;
+      const alpha = sparkGeo.attributes.aAlpha.array;
+      for (let i = 0; i < SPARK_COUNT; i++) {
+        const sp = sparkData[i];
+        if (sp.life > 0) {
+          sp.life -= dt;
+          sp.y += sp.vy * dt;
+          sp.x += Math.sin(t * 1.7 + sp.ph) * 0.12 * dt;
+          sp.z += Math.cos(t * 1.3 + sp.ph) * 0.12 * dt;
+        }
+        pos[i * 3] = sp.x; pos[i * 3 + 1] = sp.life > 0 ? sp.y : -100; pos[i * 3 + 2] = sp.z;
+        const k = Math.max(0, sp.life / sp.max);
+        alpha[i] = k * (1 - k) * 4 * (0.6 + 0.4 * Math.sin(t * 9 + sp.ph));
+      }
+      sparkGeo.attributes.position.needsUpdate = true;
+      sparkGeo.attributes.aAlpha.needsUpdate = true;
+      sparkPoints.material.uniforms.uFinale.value = finaleK;
+    }
+
+    function updateDecor(dt, t, finaleK) {
+      // Tree fills bottom-up with ceremony progress
+      const treeTarget = currentLitWicks / MAX_WICKS;
+      treeLevel += (treeTarget - treeLevel) * Math.min(1, dt * 1.2);
+      treeMeta.forEach((a, i) => {
+        const on = Math.min(1, Math.max(0, (treeLevel - a.u) * 25 + (treeLevel > 0.999 ? 1 : 0)));
+        if (on <= 0) { treeMesh.setColorAt(i, LED_OFF); return; }
+        const tw = 0.75 + 0.25 * Math.sin(t * 2.2 + a.seed * 3);
+        if (finaleK > 0) brandChase(a.u * 3 - t * 0.5 + a.st * 0.12, tmpColor).lerp(LED_WARM, 1 - finaleK);
+        else tmpColor.copy(LED_WARM);
+        treeMesh.setColorAt(i, tmpColor.multiplyScalar(on * tw).add(LED_OFF));
+      });
+      treeMesh.instanceColor.needsUpdate = true;
+
+      // Star: dim gold until the finale, then blazing and slowly turning
+      const blaze = finaleK;
+      starMesh.material.color.setRGB(0.25 + blaze * 2.9, 0.18 + blaze * 2.1, 0.05 + blaze * 0.6);
+      starMesh.rotation.y = t * 0.6;
+      starGlow.material.opacity = blaze * (0.75 + 0.15 * Math.sin(t * 4));
+
+      bgMaterial.uniforms.uTreeLit.value = treeLevel * (0.5 + 0.5 * finaleK);
+    }
+
+    // ---- Deer grazing on the snow ---------------------------------------------
+    // Each deer stands in one spot with its head down, grazing (the head-down
+    // part of the eating clip, looped). When all the lanterns are lit it lifts
+    // its head (the rest of that clip), then stands breathing. Missing model
+    // files are skipped (the ceremony works without deer).
+    const deerList = [];   // { root, model, mixer, graze, raise, idle, up, cfg }
+    function pickClip(clips, ...patterns) {
+      for (const re of patterns) { const c = clips.find((a) => re.test(a.name)); if (c) return c; }
+      return null;
+    }
+    // The clips carry root motion (the body drifts, then snaps back each loop):
+    // remove the linear drift of the moving bone so the deer stays in place.
+    function stripRootMotion(clip) {
+      let best = null;
+      clip.tracks.forEach((tr) => {
+        if (!tr.name.endsWith('.position')) return;
+        const v = tr.values, n = v.length;
+        const d = [v[n - 3] - v[0], v[n - 2] - v[1], v[n - 1] - v[2]];
+        const len = Math.hypot(d[0], d[1], d[2]);
+        if (!best || len > best.len) best = { tr, d, len };
+      });
+      if (!best || best.len === 0) return;
+      const { tr, d } = best, T = tr.times, v = tr.values;
+      const t0 = T[0], span = Math.max(1e-6, T[T.length - 1] - t0);
+      for (let i = 0; i < T.length; i++) {
+        const k = (T[i] - t0) / span;
+        v[i * 3] -= d[0] * k; v[i * 3 + 1] -= d[1] * k; v[i * 3 + 2] -= d[2] * k;
+      }
+    }
+    // Head-down grazing and head-lift windows of the WildMesh "Stand_Eating_01"
+    // clip (seconds; the head is down from ~1.0 to ~6.5 s, back up by ~9 s)
+    const GRAZE_SPAN = [1.0, 6.4], RAISE_SPAN = [6.4, 9.2];
+    function loadDeer() {
+      if (!(S.deer || []).length) return;
+      const loader = new THREE.GLTFLoader();
+      S.deer.forEach((cfg, k) => {
+        loader.load(cfg.model, (gltf) => {
+          const model = gltf.scene;
+          // Skinned models: bounding boxes ignore the skeleton, so scale is set
+          // per model (both WildMesh deer are real-size, facing +z)
+          model.scale.setScalar(cfg.scale || 1);
+          model.traverse((o) => {
+            if (!o.isMesh) return;
+            o.frustumCulled = false;   // skinned bounds do not follow the animation
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => { if (m && 'envMapIntensity' in m) m.envMapIntensity = 0.5; });
+          });
+          const root = new THREE.Group();
+          root.add(model);
+          root.position.set(cfg.pos[0], -CAM_H, cfg.pos[1]);
+          root.rotation.y = cfg.yaw;
+          scene.add(root);
+          const mixer = new THREE.AnimationMixer(model);
+          const clips = gltf.animations || [];
+          const eat = pickClip(clips, /stand_eating/i, /graz|eat/i);
+          const idleClip = pickClip(clips, /stand_breathing|stand_idle/i, /idle|breath/i) || clips[0];
+          [eat, idleClip].forEach((c) => c && stripRootMotion(c));
+          const fps = 30;
+          const sub = (name, [a, b]) => THREE.AnimationUtils.subclip(eat, name, Math.round(a * fps), Math.round(b * fps), fps);
+          const d = { root, model, mixer, cfg, up: false };
+          if (eat) {
+            d.graze = mixer.clipAction(sub('graze', GRAZE_SPAN));
+            d.graze.setLoop(THREE.LoopPingPong);           // smooth, no snap at the loop
+            d.graze.time = (k * 1.7) % (GRAZE_SPAN[1] - GRAZE_SPAN[0]);   // out of step with each other
+            d.raise = mixer.clipAction(sub('raise', RAISE_SPAN));
+            d.raise.setLoop(THREE.LoopOnce);
+            d.raise.clampWhenFinished = true;
+          }
+          if (idleClip) d.idle = mixer.clipAction(idleClip);
+          (d.graze || d.idle) && (d.graze || d.idle).play();
+          deerList.push(d);
+          bgMaterial.uniforms.uDeer.value[k].set(cfg.pos[0], cfg.pos[1], cfg.height * 0.42);
+          // restored after the finale (page reload): heads already up
+          if (finaleStart !== null) liftHead(d, 0);
+        }, undefined, () => console.warn('[deer] model not found, skipped:', cfg.model));
+      });
+    }
+    function liftHead(d, fade) {
+      if (d.up) return;
+      d.up = true;
+      const from = d.graze;
+      if (d.raise) {
+        d.raise.reset().play();
+        if (from && fade > 0) from.crossFadeTo(d.raise, fade, false); else if (from) from.stop();
+        // then settle into a calm standing idle
+        if (d.idle) {
+          const onDone = (e) => {
+            if (e.action !== d.raise) return;
+            d.mixer.removeEventListener('finished', onDone);
+            d.idle.reset().play();
+            d.raise.crossFadeTo(d.idle, 1.2, false);
+          };
+          d.mixer.addEventListener('finished', onDone);
+        }
+      } else if (d.idle) {
+        d.idle.reset().play();
+        if (from) from.stop();
+      }
+    }
+    function dropHead(d) {
+      if (!d.up) return;
+      d.up = false;
+      d.mixer.stopAllAction();
+      if (d.graze) d.graze.reset().play(); else if (d.idle) d.idle.reset().play();
+    }
+    function updateDeer(dt) {
+      const allLit = finaleStart !== null && clock.elapsedTime >= finaleStart;
+      deerList.forEach((d) => {
+        if (allLit) liftHead(d, 0.5); else if (finaleStart === null) dropHead(d);
+        d.mixer.update(dt);
+      });
+    }
+
     function onResize() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -696,9 +1360,12 @@
 
       // Slow, breathing camera (rotation only: the photo has no parallax)
       const finaleK = finaleStart === null ? 0 : Math.min(1, (t - finaleStart) / 6);
-      camera.fov = 50 - finaleK * 6;
+      camera.fov = S.camFov - finaleK * S.finaleFov;
       camera.updateProjectionMatrix();
-      camera.rotation.set(-7.5 * DEG + Math.sin(t * 0.11) * 0.25 * DEG + finaleK * 2.5 * DEG, Math.sin(t * 0.07) * 1.6 * DEG, 0, 'YXZ');
+      const panTarget = t < camPan.until ? camPan.yaw : 0;
+      camPan.now += (panTarget - camPan.now) * Math.min(1, dt * 1.3);
+      camera.rotation.set((S.camPitch + Math.sin(t * 0.11) * 0.25 * (S.drift / 1.6) + finaleK * S.finalePitch) * DEG,
+        Math.sin(t * 0.07) * S.drift * DEG + camPan.now * (1 - finaleK), 0, 'YXZ');
 
       // Ignition timeline per lantern
       for (let i = 0; i < MAX_WICKS; i++) {
@@ -718,7 +1385,9 @@
       }
 
       // Bus glow eases out to the farthest lit lantern; pulse travels along it
-      busNow += (busTarget - busNow) * Math.min(1, dt * 1.5);
+      if (tailPulse && t >= tailPulse.start) { pulse = tailPulse; tailPulse = null; }
+      const busGoal = finaleStart !== null && t >= finaleStart - 0.2 ? BUS_LEN + 1 : busTarget;
+      busNow += (busGoal - busNow) * Math.min(1, dt * 1.5);
       const pk = (t - pulse.start) / pulse.dur;
       const pulseHead = pk >= 0 && pk <= 1 ? pulse.from + (pulse.to - pulse.from) * pk : -1;
 
@@ -735,6 +1404,7 @@
       logoMaterial.uniforms.uTime.value = t;
       const revealK = finaleStart === null ? 0 : Math.min(1, Math.max(0, (t - finaleStart - 1.2) / 3.2));
       logoMaterial.uniforms.uReveal.value = revealK;
+      bgMaterial.uniforms.uReveal.value = revealK;
 
       // Lanterns: flame, glass glow, halo
       if (lanternModelReady) {
@@ -766,7 +1436,22 @@
         });
       }
 
-      bloomPass.strength = 0.85 + finaleK * 0.35;
+      updateDecor(dt, t, finaleK);
+      updateDeer(dt);
+      // Sparks rise from the travelling pulse and from igniting lanterns
+      if (BUS_ON && pulseHead > 0) {
+        const ph = BUS_A.clone().add(BUS_DIR.clone().multiplyScalar(pulseHead));
+        for (let n = 0; n < 3; n++) emitSpark(ph.x, -CAM_H + 0.03, ph.y, 0.3);
+      }
+      for (let i = 0; i < MAX_WICKS; i++) {
+        if (igniteAt[i] !== null && t - igniteAt[i] >= 0 && t - igniteAt[i] < dt * 1.5) {
+          for (let n = 0; n < 24; n++) emitSpark(LANTERNS[i].x, LANTERNS[i].y + 0.4, LANTERNS[i].z, 0.4);
+        }
+      }
+      if (finaleK > 0 && Math.random() < 0.6) emitSpark(TREE_POS.x, TREE_POS.y + Math.random() * TREE_H, TREE_POS.z, TREE_R * 1.6);
+      updateSparks(dt, t, finaleK);
+
+      bloomPass.strength = S.bloomStrength + finaleK * S.bloomFinaleBoost;
       composer.render();
     }
 
@@ -790,22 +1475,32 @@
       dotsEl.querySelectorAll('.wick-dot').forEach((d, i) => d.classList.toggle('lit', i < newCount));
 
       const t = clock ? clock.elapsedTime : 0;
-      busTarget = newCount > 0 ? -LANTERNS[newCount - 1].z + 0.6 : 0;
+      busTarget = newCount > 0 ? Math.max(...TAPS.slice(0, newCount)) + 0.6 : 0;
 
       if (syncedOnce && isIncreasing && clock) {
         // Pulse runs along the circuit from the previous lantern to the new one,
         // then the new lantern ignites as it arrives
-        const from = prev > 0 ? -LANTERNS[prev - 1].z : 0.5;
-        const to = -LANTERNS[newCount - 1].z;
-        pulse = { from, to, start: t, dur: 0.75 };
-        for (let i = prev; i < newCount; i++) igniteAt[i] = t + 0.75 + (i - prev) * 0.15;
+        const from = prev > 0 ? TAPS[prev - 1] : 0.3;
+        const to = TAPS[newCount - 1];
+        if (BUS_ON) pulse = { from, to, start: t, dur: IGNITE_DELAY };
+        for (let i = prev; i < newCount; i++) igniteAt[i] = t + IGNITE_DELAY + (i - prev) * 0.15;
         playLanternSound(newCount);
+        // Turn the camera a little toward the lantern being lit, then ease back
+        const L = LANTERNS[newCount - 1];
+        camPan.yaw = Math.max(-S.panMax, Math.min(S.panMax, -Math.atan2(L.x, -L.z) * S.panK));
+        camPan.until = t + 3.2;
         if (newCount === MAX_WICKS) {
-          finaleStart = t + 1.0;
+          if (BUS_ON && S.busEnd === 'tree') {
+            // after the last lantern ignites, the pulse carries on into the tree
+            tailPulse = { from: to, to: BUS_LEN + S.tree.r * 0.45, start: t + IGNITE_DELAY + 0.5, dur: 1.4 };
+            finaleStart = tailPulse.start + tailPulse.dur;
+          } else {
+            finaleStart = t + 1.0;
+          }
           playFinaleSound();
         }
       }
-      if (newCount < MAX_WICKS) finaleStart = null;
+      if (newCount < MAX_WICKS) { finaleStart = null; tailPulse = null; }
       else if (finaleStart === null && clock) finaleStart = t - 10; // page opened after the finale
       syncedOnce = true;
     }
@@ -882,7 +1577,10 @@
         animate();
       } catch (err) {
         console.warn('WebGL unavailable, showing the photo fallback:', err);
-        document.getElementById('fallback').style.display = 'block';
+        const fb = document.getElementById('fallback');
+        fb.style.backgroundImage = 'url("' + S.image + '")';
+        if (!S.grade) fb.style.filter = 'none';   // the office photo is already night
+        fb.style.display = 'block';
       }
       startSync();
     });

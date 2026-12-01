@@ -68,10 +68,10 @@
 
     html { background-color: #000; }
 
-    /* Christmas forest: the same night forest photo as the display, blurred behind the pad */
+    /* Christmas: the same snowy office photo as the display, blurred and dimmed behind the pad */
     .brand-bg {
-      background: url("assets/forest-path.jpg") center 58% / cover no-repeat !important;
-      filter: brightness(0.2) saturate(0.45) blur(5px);
+      background: url("assets/vario-bg.jpg") center 45% / cover no-repeat !important;
+      filter: brightness(0.3) saturate(0.7) blur(6px);
       transform: scale(1.06);
     }
     .brand-bg .brand-blob { display: none; }
@@ -143,7 +143,7 @@
 
 <body class="h-full flex flex-col justify-between items-center text-white p-6 relative overflow-hidden" oncontextmenu="return false;">
 
-  <!-- Background: night forest photo (styled in <style>) -->
+  <!-- Background: snowy office photo (styled in <style>) -->
   <div class="brand-bg" aria-hidden="true"><span class="brand-blob brand-blob-a"></span><span class="brand-blob brand-blob-b"></span></div>
 
   <!-- HEADER -->
