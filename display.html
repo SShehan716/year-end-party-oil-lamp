@@ -231,7 +231,7 @@
         // visible rectangular edges against the black sky
         bloomRadius: 0.22, bloomStrength: 0.8, bloomFinaleBoost: 0.15,
         camPitch: 0, camFov: 48, finalePitch: 0, finaleFov: 3, drift: 0.45, panK: 0.15, panMax: 2.2 * DEG,
-        lanternScale: 2.3,
+        lanternScale: 3.8,
         // brightly lit photo: warm light from the building + strong snow bounce
         light: { moon: 0.25, hemi: [0xbcc8e6, 0x8a8f99, 1.1], fill: 1.0, envK: 1.4, ledOff: [0.09, 0.09, 0.1] },
         bus: true, igniteDelay: 0.6,
@@ -503,7 +503,8 @@
       uniform float uTap[NL];      // where each lantern's branch leaves the bus (m along it)
       uniform vec3 uChip[3];       // IC chips by the bus: along, signed offset, on
       uniform float uLogoOn;       // office: logo painted on the wall
-      uniform sampler2D uLogo;
+      uniform sampler2D uLogo;     // the wordmark with a transparent margin (see paddedLogoTexture)
+      uniform vec2 uLogoPad;       // that margin as a fraction of the logo's width, height
       uniform mat3 uLogoH;         // photo uv -> logo uv homography
       uniform float uReveal;       // logo reveal 0..1
       varying vec3 vDir;
@@ -652,15 +653,16 @@
         if (uLogoOn > 0.5) {
           vec3 q = uLogoH * vec3(uvTop, 1.0);
           vec2 luv = q.xy / q.z;
-          if (luv.x >= 0.0 && luv.x <= 1.0 && luv.y >= 0.0 && luv.y <= 1.0) {
-            // trim the image's 1px semi-transparent border so no outline box shows
-            float inner = smoothstep(0.0, 0.03, luv.x) * smoothstep(1.0, 0.97, luv.x) * smoothstep(0.0, 0.08, luv.y) * smoothstep(1.0, 0.92, luv.y);
-            float m = texture2D(uLogo, vec2(luv.x, 1.0 - luv.y)).a * inner;
-            float edge = uReveal * 1.15 - 0.075;
-            float shown = smoothstep(edge + 0.02, edge - 0.02, luv.x);
-            float sweep = exp(-pow((luv.x - edge) * 40.0, 2.0)) * step(0.01, uReveal) * step(uReveal, 0.99);
-            col += vec3(1.0, 0.93, 0.82) * m * shown * 2.4 + vec3(1.0, 0.7, 0.35) * sweep * (0.25 + m * 2.0) * 0.6;
-          }
+          // Sample outside any branch: texture reads inside a per-pixel "if" get
+          // bad derivatives at its edge and draw a dotted outline. The texture
+          // has a transparent margin, so its edge (and the letters) stay clean.
+          vec2 lp = clamp((luv + uLogoPad) / (1.0 + 2.0 * uLogoPad), 0.0, 1.0);
+          float inBox = step(-uLogoPad.x, luv.x) * step(luv.x, 1.0 + uLogoPad.x) * step(-uLogoPad.y, luv.y) * step(luv.y, 1.0 + uLogoPad.y) * step(0.0, q.z);
+          float m = texture2D(uLogo, vec2(lp.x, 1.0 - lp.y)).a * inBox;
+          float edge = uReveal * 1.15 - 0.075;
+          float shown = smoothstep(edge + 0.02, edge - 0.02, luv.x);
+          float sweep = exp(-pow((luv.x - edge) * 40.0, 2.0)) * step(0.01, uReveal) * step(uReveal, 0.99) * inBox;
+          col += vec3(1.0, 0.93, 0.82) * m * shown * 2.4 + vec3(1.0, 0.7, 0.35) * sweep * (0.25 + m * 2.0) * 0.6;
         }
 
         // Low mist hugging the horizon, symmetric above/below so there is no seam
@@ -793,6 +795,24 @@
     let finaleStart = null;
     const camPan = { yaw: 0, now: 0, until: 0 };
 
+    // The wordmark image is cropped tight (letters touch its edges), so it is
+    // drawn onto a canvas with a transparent margin of LOGO_PAD_PX on each side:
+    // sampling at the quad's edge then finds only transparent pixels.
+    const LOGO_PAD_PX = 12;                    // the logo image is 600 x 86 px
+    function paddedLogoTexture(url) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 600 + LOGO_PAD_PX * 2;
+      canvas.height = 86 + LOGO_PAD_PX * 2;
+      const tex = new THREE.CanvasTexture(canvas);
+      const img = new Image();
+      img.onload = () => {
+        canvas.getContext('2d').drawImage(img, LOGO_PAD_PX, LOGO_PAD_PX, 600, 86);
+        tex.needsUpdate = true;
+      };
+      img.src = url;
+      return tex;
+    }
+
     function initScene() {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -834,7 +854,8 @@
           uTap: { value: TAPS.slice() },
           uChip: { value: CHIPS },
           uLogoOn: { value: S.logoQuad ? 1 : 0 },
-          uLogo: { value: S.logoQuad ? new THREE.TextureLoader().load('assets/variosystems-logo.webp') : new THREE.DataTexture(new Uint8Array(4), 1, 1) },
+          uLogo: { value: S.logoQuad ? paddedLogoTexture('assets/variosystems-logo.webp') : new THREE.DataTexture(new Uint8Array(4), 1, 1) },
+          uLogoPad: { value: new THREE.Vector2(LOGO_PAD_PX / 600, LOGO_PAD_PX / 86) },
           uLogoH: { value: S.logoQuad ? new THREE.Matrix3().set(...homography(S.logoQuad, [[0, 0], [1, 0], [1, 1], [0, 1]])) : new THREE.Matrix3() },
           uReveal: { value: 0 },
           uTreeLit: { value: 0 },
