@@ -1,0 +1,135 @@
+/* ==========================================================================
+   CEREMONY DECOR — year-end party atmosphere shared by display.html and
+   tablet.html. Built at runtime by ceremony-decor.js.
+   --cd-level (0..1) is set on :root and rises as wicks are lit.
+   ========================================================================== */
+.cd-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cd-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- String lights -------------------------------------------------------- */
+.cd-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+.cd-twinkle {
+  animation: cdTwinkle 2.4s ease-in-out infinite;
+}
+@keyframes cdTwinkle {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.25; }
+}
+
+/* ---- Sweeping stage beams ------------------------------------------------- */
+.cd-beams {
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.35 + var(--cd-level, 0) * 0.55);
+  transition: opacity 1.5s ease;
+}
+.cd-beam {
+  position: absolute;
+  bottom: -8vh;
+  width: 26vmin;
+  height: 125vh;
+  margin-left: -13vmin;
+  transform-origin: 50% 100%;
+  background: linear-gradient(to top, var(--cd-beam-color) 0%, transparent 88%);
+  clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0);
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: cdSweep 12s ease-in-out infinite alternate;
+}
+@keyframes cdSweep {
+  from { transform: rotate(var(--cd-beam-from)); }
+  to   { transform: rotate(var(--cd-beam-to)); }
+}
+
+/* ---- Light-ray burst behind the lamp ------------------------------------- */
+.cd-rays {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 140, 0.16) 0deg 5deg, transparent 5deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0.6) 40%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0.6) 40%, transparent 70%);
+  opacity: calc(0.3 + var(--cd-level, 0) * 0.7);
+  animation: cdSpin 80s linear infinite;
+  transition: opacity 1.5s ease;
+}
+@keyframes cdSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* ---- Marquee bulb ring (tablet scanner) ---------------------------------- */
+.cd-bulb-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: calc(0.55 + var(--cd-level, 0) * 0.45);
+  filter: drop-shadow(0 0 calc(4px + var(--cd-level, 0) * 14px) rgba(255, 207, 112, 0.7));
+  transition: opacity 1.2s ease, filter 1.2s ease;
+}
+.cd-chase {
+  animation: cdChase 1.8s linear infinite;
+}
+@keyframes cdChase {
+  0%, 100% { opacity: 0.2; }
+  15%      { opacity: 1; }
+  40%      { opacity: 0.2; }
+}
+
+/* ---- Pulse on ignition ---------------------------------------------------- */
+.cd-pulse {
+  animation-name: cdPulse;
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cd-rays.cd-pulse {
+  animation: cdSpin 80s linear infinite, cdRaysPulse 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cdPulse {
+  0%   { filter: brightness(1); }
+  30%  { filter: brightness(1.8) drop-shadow(0 0 24px rgba(255, 214, 120, 0.9)); }
+  100% { filter: brightness(1); }
+}
+@keyframes cdRaysPulse {
+  0%   { opacity: 1; }
+  100% { opacity: calc(0.3 + var(--cd-level, 0) * 0.7); }
+}
+
+/* ---- Ignition ripple ------------------------------------------------------ */
+.cd-ripple {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 214, 120, 0.9);
+  box-shadow: 0 0 24px rgba(242, 193, 78, 0.8), inset 0 0 18px rgba(242, 193, 78, 0.5);
+  animation: cdRipple 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes cdRipple {
+  0%   { transform: scale(0.2); opacity: 1; }
+  100% { transform: scale(var(--cd-ripple-scale, 40)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-twinkle, .cd-chase, .cd-rays, .cd-beam, .cd-pulse { animation: none; }
+}

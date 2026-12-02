@@ -1,266 +1,78 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full select-none bg-black overflow-hidden">
+<html lang="en" class="h-full bg-black overflow-hidden select-none">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Traditional Sri Lankan Oil Lamp (Pahana) - Real 3D Ceremonial Display</title>
+  <title>Christmas Lantern Lighting</title>
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS (only for the small icon controls) -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            maroon: {
-              800: '#38060b',
-              900: '#220306',
-              950: '#130103',
-            },
-            gold: {
-              100: '#fef9c3',
-              200: '#fef08a',
-              300: '#fde047',
-              400: '#facc15',
-              500: '#eab308',
-              600: '#ca8a04',
-            }
-          },
-          fontFamily: {
-            serif: ['Cinzel', 'Cinzel Decorative', 'Georgia', 'serif'],
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          }
-        }
-      }
-    };
-  </script>
 
-  <!-- Google Fonts: Cinzel & Cinzel Decorative -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-
-  <!-- Three.js (r128) & OrbitControls for Real-time 3D Graphics -->
+  <!-- Three.js r128 + loaders + bloom post-processing -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 
   <!-- Firebase App & Realtime Database SDK (compat v10) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-  
-  <!-- External Firebase Config (falls back to inline if not found) -->
   <script src="firebase-config.js"></script>
 
   <style>
-    /* ========================================================================
-       KANDYAN LIYAVEL TRADITIONAL BACKGROUND PATTERN
-       ======================================================================== */
-    .bg-ceremonial {
-      background-color: #120103;
-      background-image: 
-        radial-gradient(circle at 50% 40%, rgba(65, 8, 14, 0.92) 0%, rgba(18, 1, 3, 0.98) 100%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23d4af37' stroke-opacity='0.08' stroke-width='1.5'%3E%3Cpath d='M80 0 C60 30, 20 40, 20 80 C20 120, 60 130, 80 160 C100 130, 140 120, 140 80 C140 40, 100 30, 80 0 Z'/%3E%3Cpath d='M0 80 C30 60, 40 20, 80 20 C120 20, 130 60, 160 80 C130 100, 120 140, 80 140 C40 140, 30 100, 0 80 Z'/%3E%3Ccircle cx='80' cy='80' r='16' stroke-dasharray='3 3'/%3E%3Ccircle cx='80' cy='80' r='6' fill='%23d4af37' fill-opacity='0.05'/%3E%3Cpath d='M40 40 Q80 70 80 80 Q80 90 120 120'/%3E%3Cpath d='M120 40 Q80 70 80 80 Q80 90 40 120'/%3E%3C/g%3E%3C/svg%3E");
+    html, body { margin: 0; height: 100%; background: #000; }
+    #stage { position: fixed; inset: 0; }
+    #stage canvas { display: block; outline: none; }
+    /* Used only if WebGL is unavailable: the graded photo on its own */
+    #fallback {
+      position: fixed; inset: 0; display: none;
+      background: url("assets/forest-path.jpg") center 60% / cover no-repeat;
+      filter: brightness(0.28) saturate(0.6) hue-rotate(10deg) contrast(1.1);
     }
-
-    /* Ambient Dynamic Room Glow behind 3D canvas */
-    #ambient-room-glow {
-      transition: opacity 1.8s cubic-bezier(0.4, 0, 0.2, 1), transform 2s ease-out;
-      transform-origin: 50% 45%;
-    }
-
-    /* Canvas styling */
-    #webgl-canvas-container {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 10;
-    }
-
-    #webgl-canvas-container canvas {
-      outline: none;
-    }
-
-    /* Resilient Fallback Flame Animation */
-    @keyframes cssFlameMotion {
-      0%, 100% {
-        transform: scale(1, 1) rotate(-1deg);
-        filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.8));
-      }
-      50% {
-        transform: scale(1.08, 0.94) rotate(1.5deg);
-        filter: drop-shadow(0 0 20px rgba(251, 191, 36, 1)) drop-shadow(0 0 35px rgba(239, 68, 68, 0.6));
-      }
-    }
-    .css-flame-flicker {
-      animation: cssFlameMotion 0.8s ease-in-out infinite alternate;
-      border-radius: 50% 50% 20% 20% / 60% 60% 35% 35%;
-    }
+    .wick-dot { width: 9px; height: 9px; border-radius: 9999px; background: rgba(255,255,255,0.18); transition: all .6s ease; }
+    .wick-dot.lit { background: #ffd58a; box-shadow: 0 0 10px #ffb347, 0 0 2px #fff; }
   </style>
 </head>
 
-<body class="h-full w-full flex flex-col justify-between items-center text-white relative overflow-hidden bg-ceremonial select-none">
+<body class="h-full w-full text-white overflow-hidden">
+  <div id="stage"></div>
+  <div id="fallback"></div>
 
-  <!-- ======================================================================
-       DYNAMIC BACKGROUND ROOM ILLUMINATION
-       Scales dynamically in intensity and size as wicks are lit (0 to 5)
-       ====================================================================== -->
-  <div
-    id="ambient-room-glow"
-    class="absolute inset-0 pointer-events-none transition-all duration-1000 ease-out z-0"
-    style="background: radial-gradient(circle at 50% 45%, rgba(255, 170, 40, 0.05) 0%, rgba(200, 100, 20, 0.02) 40%, transparent 70%); opacity: 0.25;"
-  ></div>
-
-  <!-- Decorative Vignettes -->
-  <div class="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-black/80 via-black/40 to-transparent pointer-events-none z-20"></div>
-  <div class="absolute bottom-0 inset-x-0 h-36 bg-gradient-to-t from-black/90 via-black/50 to-transparent pointer-events-none z-20"></div>
-
-  <!-- ======================================================================
-       REAL 3D WEBGL THREE.JS CANVAS STAGE
-       ====================================================================== -->
-  <div id="webgl-canvas-container" class="cursor-grab active:cursor-grabbing"></div>
-
-  <!-- ======================================================================
-       FALLBACK STAGE (Activates seamlessly if WebGL is unavailable)
-       Uses high-res 3D model asset with dynamic CSS flame overlays for 15 wicks
-       ====================================================================== -->
-  <div id="fallback-pahana-stage" class="hidden absolute inset-0 items-center justify-center pointer-events-none z-10">
-    <div class="relative w-full max-w-lg h-[82vh] flex items-center justify-center">
-      <img src="pahana-3d.png" alt="Traditional Sri Lankan Oil Lamp" class="h-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.9)] select-none" />
-      
-      <!-- Lower Tier (Wicks 1-10) on Main Dish -->
-      <div id="fb-flame-1" class="absolute hidden flex-col items-center -ml-32 mt-13"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-2" class="absolute hidden flex-col items-center -ml-25 mt-14"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-3" class="absolute hidden flex-col items-center -ml-18 mt-15"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-4" class="absolute hidden flex-col items-center -ml-10 mt-16"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-5" class="absolute hidden flex-col items-center -ml-2 mt-16.5"><div class="css-flame-flicker w-6 h-12 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-6" class="absolute hidden flex-col items-center ml-6 mt-16.5"><div class="css-flame-flicker w-6 h-12 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-7" class="absolute hidden flex-col items-center ml-14 mt-16"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-8" class="absolute hidden flex-col items-center ml-22 mt-15"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-9" class="absolute hidden flex-col items-center ml-29 mt-14"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-10" class="absolute hidden flex-col items-center ml-36 mt-13"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-
-      <!-- Upper Tier (Wicks 11-15) on Upper Dish -->
-      <div id="fb-flame-11" class="absolute hidden flex-col items-center -ml-16 -mt-36"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-12" class="absolute hidden flex-col items-center -ml-8 -mt-35"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-13" class="absolute hidden flex-col items-center ml-1 -mt-34"><div class="css-flame-flicker w-6 h-11 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-14" class="absolute hidden flex-col items-center ml-9 -mt-35"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-      <div id="fb-flame-15" class="absolute hidden flex-col items-center ml-17 -mt-36"><div class="css-flame-flicker w-5 h-10 bg-gradient-to-t from-orange-500 via-amber-300 to-white"></div></div>
-    </div>
-  </div>
-
-  <!-- ======================================================================
-       TOP BANNER & CEREMONIAL HEADER (Can be toggled with 'H' or 'I')
-       ====================================================================== -->
-  <header id="ui-header" class="w-full flex justify-between items-start px-8 pt-6 z-30 transition-opacity duration-500 pointer-events-auto">
-    <!-- Left: Cultural Title -->
-    <div class="flex flex-col">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-gold-400 animate-pulse"></span>
-        <span class="font-serif text-xs md:text-sm tracking-[0.3em] uppercase text-amber-200/80">
-          Traditional Sri Lankan Ceremony
-        </span>
-      </div>
-      <h1 class="font-serif text-2xl md:text-4xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-gold-300 to-amber-100 drop-shadow-[0_2px_12px_rgba(234,179,8,0.3)] mt-1">
-        THE AUSPICIOUS OIL LAMP
-      </h1>
-      <p class="font-serif text-xs md:text-sm text-amber-300/60 tracking-wider mt-0.5">
-        සම්ප්‍රදායික පිත්තල පහන දැල්වීම &bull; Annual Celebration
-      </p>
-    </div>
-
-    <!-- Right: Status Counter & Controls -->
-    <div class="flex items-center gap-4">
-      <!-- Live Wick Counter -->
-      <div class="flex items-center gap-3 bg-black/60 border border-gold-500/30 px-5 py-2 rounded-full backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.5)]">
-        <span class="text-xs uppercase tracking-widest text-amber-200/70 font-semibold">Lit Wicks:</span>
-        <!-- 15 Dots (Lower Tier 10 + Upper Tier 5) -->
-        <div id="display-wick-dots" class="flex gap-2 items-center">
-          <!-- 10 Lower Tier dots -->
-          <div class="flex gap-1 items-center">
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-          </div>
-          <span class="w-px h-3 bg-gold-500/40"></span>
-          <!-- 5 Upper Tier dots -->
-          <div class="flex gap-1 items-center">
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500"></span>
-          </div>
-        </div>
-        <span id="display-wick-count" class="font-serif text-lg font-bold text-gold-400 ml-1">0 / 15</span>
-      </div>
-
-      <!-- Quick Auto-Rotate Toggle Pill -->
-      <button id="rotate-toggle-btn" class="bg-black/50 hover:bg-black/80 border border-gold-500/20 text-amber-200/80 hover:text-amber-100 px-3 py-2 rounded-full backdrop-blur-md transition-all text-xs flex items-center gap-1.5" title="Toggle Auto-Rotation (Space / Drag to inspect)">
-        <span id="rotate-indicator" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Rotating</span>
-      </button>
-
-      <!-- Quick Audio Toggle Pill -->
-      <button id="audio-toggle-btn" class="bg-black/50 hover:bg-black/80 border border-gold-500/20 text-amber-200/70 hover:text-amber-100 p-2.5 rounded-full backdrop-blur-md transition-all" title="Toggle Ceremonial Sound">
-        <svg id="audio-icon-on" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
-        </svg>
-        <svg id="audio-icon-off" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
-        </svg>
-      </button>
-
-      <!-- Fullscreen Toggle -->
-      <button id="display-fullscreen-btn" class="bg-black/50 hover:bg-black/80 border border-gold-500/20 text-amber-200/70 hover:text-amber-100 p-2.5 rounded-full backdrop-blur-md transition-all" title="Fullscreen (F)">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
-        </svg>
-      </button>
-    </div>
+  <!-- Top controls: icon-only, faint until hovered (toggle with H) -->
+  <header id="ui-header" class="fixed top-0 right-0 flex gap-2 p-5 z-30 opacity-25 hover:opacity-100 transition-opacity duration-300">
+    <button id="audio-toggle-btn" class="bg-black/40 hover:bg-black/70 border border-white/15 text-white/80 p-2.5 rounded-full backdrop-blur-md" title="Sound">
+      <svg id="audio-icon-on" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/></svg>
+      <svg id="audio-icon-off" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+    </button>
+    <button id="display-fullscreen-btn" class="bg-black/40 hover:bg-black/70 border border-white/15 text-white/80 p-2.5 rounded-full backdrop-blur-md" title="Fullscreen (F)">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+    </button>
   </header>
 
-  <!-- ======================================================================
-       BOTTOM CEREMONIAL BANNER & CELEBRATION OVERLAY
-       ====================================================================== -->
-  <footer id="ui-footer" class="w-full flex flex-col items-center justify-center pb-6 z-30 transition-all duration-700 pointer-events-none">
-    
-    <!-- Quick Wick Test Trigger Buttons -->
-    <div class="pointer-events-auto flex items-center gap-1.5 mb-2.5 bg-black/70 border border-gold-500/30 px-4 py-1.5 rounded-full backdrop-blur-md shadow-lg">
-      <span class="text-[11px] text-amber-200/80 font-semibold uppercase tracking-wider mr-1">Test Wicks:</span>
-      <button onclick="stepTestWicks(-1)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all" title="Previous Wick">◀ -1</button>
-      <button onclick="stepTestWicks(1)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all" title="Next Wick">+1 ▶</button>
-      <button onclick="setTestWicks(5)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">🔥 5</button>
-      <button onclick="setTestWicks(10)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">🔥 10 (Tier 1)</button>
-      <button onclick="setTestWicks(15)" class="px-2.5 py-1 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition-all">🔥 15 (All)</button>
-      <button onclick="setTestWicks(0)" class="px-2.5 py-1 rounded text-xs bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 ml-1 transition-all">Reset</button>
+  <!-- Bottom: 20 progress dots (no text) + hidden technician test bar ('T') -->
+  <footer id="ui-footer" class="fixed bottom-0 inset-x-0 flex flex-col items-center pb-7 z-30 pointer-events-none transition-opacity duration-700">
+    <div id="test-bar" class="hidden pointer-events-auto items-center gap-1.5 mb-3 bg-black/60 border border-white/15 px-4 py-1.5 rounded-full backdrop-blur-md">
+      <button onclick="stepTestWicks(-1)" class="px-2.5 py-1 rounded text-xs bg-white/10 hover:bg-white/20 border border-white/15">◀ -1</button>
+      <button onclick="stepTestWicks(1)" class="px-2.5 py-1 rounded text-xs bg-white/10 hover:bg-white/20 border border-white/15">+1 ▶</button>
+      <button onclick="setTestWicks(10)" class="px-2.5 py-1 rounded text-xs bg-white/10 hover:bg-white/20 border border-white/15">10</button>
+      <button onclick="setTestWicks(19)" class="px-2.5 py-1 rounded text-xs bg-white/10 hover:bg-white/20 border border-white/15">19</button>
+      <button onclick="setTestWicks(20)" class="px-2.5 py-1 rounded text-xs bg-white/10 hover:bg-white/20 border border-white/15">20</button>
+      <button onclick="setTestWicks(0)" class="px-2.5 py-1 rounded text-xs bg-red-500/25 hover:bg-red-500/40 border border-red-400/30 ml-1" title="Reset">↺</button>
     </div>
-
-    <div id="celebration-message" class="pointer-events-auto flex flex-col items-center text-center px-6 py-3 rounded-2xl bg-black/50 border border-gold-500/20 backdrop-blur-md max-w-2xl transition-all duration-700 shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
-      <div id="banner-title" class="font-serif text-lg md:text-xl font-bold tracking-widest text-gold-300 uppercase">
-        Awaiting First Wick
-      </div>
-      <div id="banner-sub" class="font-sans text-xs md:text-sm text-amber-200/70 mt-0.5">
-        Guests may now step forward to the tablet to illuminate the sacred flame.
-      </div>
+    <div class="flex items-center bg-black/30 border border-white/10 px-5 py-2.5 rounded-full backdrop-blur-md">
+      <div id="display-wick-dots" class="flex gap-2 items-center"></div>
+      <span id="display-wick-count" class="sr-only">0 / 20</span>
     </div>
   </footer>
 
-  <!-- ======================================================================
-       JAVASCRIPT: REAL-TIME 3D THREE.JS ENGINE & FIREBASE SYNC
-       ====================================================================== -->
   <script>
     // ========================================================================
-    // 1. FIREBASE CONFIGURATION & INITIALIZATION
+    // 1. FIREBASE CONFIGURATION & INITIALIZATION (unchanged from the lamp display)
     // ========================================================================
     const defaultFirebaseConfig = {
       apiKey: "AIzaSyDz2tXS4DZfU1GQezp2NyUZJ4oU_QSh5yI",
@@ -281,857 +93,1496 @@
 
     if (isFirebaseConfigured && typeof firebase !== 'undefined') {
       try {
-        if (!firebase.apps.length) {
-          firebase.initializeApp(config);
-        }
+        if (!firebase.apps.length) firebase.initializeApp(config);
         db = firebase.database();
         lampStateRef = db.ref('lampState');
-        console.log("Firebase initialized successfully on Display.");
       } catch (err) {
         console.error("Firebase init error on display:", err);
       }
-    } else {
-      console.warn("Using BroadcastChannel/localStorage fallback for local sync.");
     }
 
     const localSyncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('pahana_sync') : null;
 
     // ========================================================================
-    // 2. SYNTHESIZED CEREMONIAL AUDIO (Web Audio API)
+    // 2. SOUND: each lantern plays the next note of "Jingle Bells" (public domain,
+    //    1857) as a glockenspiel tone with a sleigh-bell shimmer.
     // ========================================================================
+    const MAX_WICKS = 20;
     let audioCtx = null;
     let isAudioEnabled = false;
 
     function initAudioContext() {
       if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContext();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       isAudioEnabled = true;
-      updateAudioIcon();
+      document.getElementById('audio-icon-on').classList.remove('hidden');
+      document.getElementById('audio-icon-off').classList.add('hidden');
     }
 
-    function updateAudioIcon() {
-      const onIcon = document.getElementById('audio-icon-on');
-      const offIcon = document.getElementById('audio-icon-off');
-      if (isAudioEnabled) {
-        onIcon.classList.remove('hidden');
-        offIcon.classList.add('hidden');
-      } else {
-        onIcon.classList.add('hidden');
-        offIcon.classList.remove('hidden');
-      }
-    }
+    const N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C6: 1046.5 };
+    // "Jingle bells, jingle bells, jingle all the way, oh what fun it is to ride..."
+    const MELODY = ['E5','E5','E5','E5','E5','E5','E5','G5','C5','D5','E5','F5','F5','F5','F5','F5','E5','E5','E5','E5'];
+    const FINALE_TAIL = ['E5','D5','D5','E5','D5','G5'];
 
-    function playWickIgniteSound(wickNumber) {
-      if (!isAudioEnabled || !audioCtx) return;
-      try {
-        const now = audioCtx.currentTime;
-        // Ascending harmonic pitches for all 15 wicks
-        const basePitches = [
-          196.00, // G3 (Wick 1)
-          220.00, // A3 (Wick 2)
-          246.94, // B3 (Wick 3)
-          261.63, // C4 (Wick 4)
-          293.66, // D4 (Wick 5)
-          329.63, // E4 (Wick 6)
-          349.23, // F4 (Wick 7)
-          392.00, // G4 (Wick 8)
-          440.00, // A4 (Wick 9)
-          493.88, // B4 (Wick 10 - Lower Tier Completion)
-          523.25, // C5 (Wick 11 - Upper Tier Start)
-          587.33, // D5 (Wick 12)
-          659.25, // E5 (Wick 13)
-          698.46, // F5 (Wick 14)
-          783.99  // G5 (Wick 15 - Auspicious Summit)
-        ];
-        const root = basePitches[Math.min(Math.max(wickNumber - 1, 0), basePitches.length - 1)];
-
-        // Flame whoosh
-        const bufferSize = audioCtx.sampleRate * 0.35;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.08));
-        }
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(450, now);
-        filter.frequency.exponentialRampToValueAtTime(120, now + 0.35);
-
-        const noiseGain = audioCtx.createGain();
-        noiseGain.gain.setValueAtTime(0.25, now);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-
-        noise.connect(filter);
-        filter.connect(noiseGain);
-        noiseGain.connect(audioCtx.destination);
-        noise.start(now);
-
-        // Harmonic brass bell tone
-        const harmonics = [1, 2, 2.76, 4.07, 5.43];
-        const harmonicGains = [0.35, 0.2, 0.12, 0.06, 0.03];
-
-        harmonics.forEach((h, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-
-          osc.type = idx === 0 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(root * h, now);
-
-          gain.gain.setValueAtTime(harmonicGains[idx], now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
-
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-
-          osc.start(now);
-          osc.stop(now + 4.0);
-        });
-      } catch (e) {}
-    }
-
-    function playGrandFinaleSound() {
-      if (!isAudioEnabled || !audioCtx) return;
-      try {
-        const now = audioCtx.currentTime;
-        const chord = [220, 277.18, 329.63, 440, 554.37, 659.25];
-        chord.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-          gain.gain.setValueAtTime(0.25 / (idx * 0.5 + 1), now + idx * 0.12);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 6.0);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.12);
-          osc.stop(now + 6.2);
-        });
-      } catch (e) {}
-    }
-
-    // ========================================================================
-    // 3. THREE.JS 3D ENGINE & AUTHENTIC SRI LANKAN PAHANA MODEL
-    // ========================================================================
-    const container = document.getElementById('webgl-canvas-container');
-    let scene, camera, renderer, controls;
-    let lampGroup;
-    let wickAnchors = [];
-    let wickLights = [];
-    let wickFlames = [];
-    let emberParticles = [];
-    let flameTexture;
-
-    // 15 Ceremonial Wicks (Two-Tier Architecture: 10 Lower Tier + 5 Upper Tier)
-    const MAX_WICKS = 15;
-    const LOWER_TIER_COUNT = 10;
-    const UPPER_TIER_COUNT = 5;
-
-    // Helper to calculate the radial 3D angle for any of the 15 wicks
-    function getWickAngle(index) {
-      if (index < LOWER_TIER_COUNT) {
-        return (index * 2 * Math.PI) / LOWER_TIER_COUNT;
-      } else {
-        const upperIdx = index - LOWER_TIER_COUNT;
-        return (upperIdx * 2 * Math.PI) / UPPER_TIER_COUNT + (Math.PI / 10);
-      }
-    }
-
-    // Rotation Control State
-    let isAutoRotating = true;
-    let autoRotateMode = 'sway'; // 'sway' (gentle ±12° ceremonial arc) or 'spin' (360°)
-    let targetRotationY = null;
-    let celebrationSpinRemaining = 0;
-    const BASE_ROTATION_SPEED = 0.0035;
-
-    // Create Procedural High-Res Flame Sprite Texture
-    function createFlameTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-
-      const grad = ctx.createRadialGradient(64, 180, 5, 64, 140, 60);
-      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.2, 'rgba(255, 235, 100, 0.95)');
-      grad.addColorStop(0.45, 'rgba(255, 140, 20, 0.85)');
-      grad.addColorStop(0.8, 'rgba(230, 60, 0, 0.4)');
-      grad.addColorStop(1.0, 'rgba(200, 20, 0, 0)');
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      // Teardrop shape
-      ctx.moveTo(64, 30);
-      ctx.bezierCurveTo(115, 120, 115, 210, 64, 210);
-      ctx.bezierCurveTo(13, 210, 13, 120, 64, 30);
-      ctx.fill();
-
-      // Inner hot core
-      const coreGrad = ctx.createRadialGradient(64, 180, 2, 64, 160, 25);
-      coreGrad.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
-      coreGrad.addColorStop(0.5, 'rgba(255, 255, 220, 0.9)');
-      coreGrad.addColorStop(1.0, 'rgba(255, 200, 50, 0)');
-      ctx.fillStyle = coreGrad;
-      ctx.beginPath();
-      ctx.arc(64, 175, 20, 0, Math.PI * 2);
-      ctx.fill();
-
-      return new THREE.CanvasTexture(canvas);
-    }
-
-    let isFallbackActive = false;
-    function activate2DFallback() {
-      isFallbackActive = true;
-      const fbStage = document.getElementById('fallback-pahana-stage');
-      if (fbStage) {
-        fbStage.classList.remove('hidden');
-        fbStage.classList.add('flex');
-      }
-      for (let i = 1; i <= MAX_WICKS; i++) {
-        const flame = document.getElementById(`fb-flame-${i}`);
-        if (flame) {
-          if (i <= currentLitWicks) flame.classList.remove('hidden');
-          else flame.classList.add('hidden');
-        }
-      }
-    }
-
-    function init3D() {
-      try {
-        scene = new THREE.Scene();
-
-        // Camera: elevated so viewer looks down into the dish and sees all 5 wicks clearly
-        camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 4.8, 22);
-
-        // WebGL Renderer with PBR Tonemapping
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.25;
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        container.appendChild(renderer.domElement);
-
-        // OrbitControls: allows interactive inspection
-        controls = new THREE.OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
-        controls.maxPolarAngle = Math.PI / 2 + 0.08;
-        controls.minDistance = 12;
-        controls.maxDistance = 35;
-        controls.target.set(0, 0.5, 0);
-
-        // 3D Scene Lighting
-        const ambientLight = new THREE.AmbientLight(0x4a2408, 1.4);
-        scene.add(ambientLight);
-
-        const keyLight = new THREE.DirectionalLight(0xfff1cf, 2.6);
-        keyLight.position.set(9, 14, 11);
-        keyLight.castShadow = true;
-        scene.add(keyLight);
-
-        const fillLight = new THREE.DirectionalLight(0x8a4510, 1.5);
-        fillLight.position.set(-9, 8, -6);
-        scene.add(fillLight);
-
-        const backLight = new THREE.DirectionalLight(0xffb733, 2.0);
-        backLight.position.set(0, 12, -12);
-        scene.add(backLight);
-
-        // Ground Shadow Plane
-        const shadowPlaneGeo = new THREE.PlaneGeometry(25, 25);
-        const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.5 });
-        const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
-        shadowPlane.rotation.x = -Math.PI / 2;
-        shadowPlane.position.y = -7.05;
-        shadowPlane.receiveShadow = true;
-        scene.add(shadowPlane);
-
-        // Build Procedural 3D Brass Pahana
-        flameTexture = createFlameTexture();
-        buildProceduralPahana();
-
-        // Window resize
-        window.addEventListener('resize', onWindowResize);
-        return true;
-      } catch (err) {
-        console.warn("WebGL not available in this environment, activating 3D Image + CSS fallback:", err);
-        activate2DFallback();
-        return false;
-      }
-    }
-
-    function buildProceduralPahana() {
-      lampGroup = new THREE.Group();
-      scene.add(lampGroup);
-
-      // PBR Metallic Polished Brass Material
-      const brassMaterial = new THREE.MeshStandardMaterial({
-        color: 0xdfa632,
-        metalness: 0.88,
-        roughness: 0.22,
-        bumpScale: 0.05,
+    function bell(freq, when, gain) {
+      [[1, 1.0, 2.6], [2.76, 0.35, 1.2], [5.4, 0.12, 0.6], [8.93, 0.05, 0.3]].forEach(([mult, g, dur]) => {
+        const osc = audioCtx.createOscillator();
+        const amp = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * mult, when);
+        amp.gain.setValueAtTime(0.0001, when);
+        amp.gain.exponentialRampToValueAtTime(gain * g, when + 0.005);
+        amp.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+        osc.connect(amp); amp.connect(audioCtx.destination);
+        osc.start(when); osc.stop(when + dur + 0.05);
       });
+    }
 
-      // 1. LATHE PROFILE CURVE: Exact Traditional Sri Lankan Turned Brass Profile
-      const points = [
-        new THREE.Vector2(0, -7.0),
-        new THREE.Vector2(3.4, -7.0),
-        new THREE.Vector2(3.4, -6.7),
-        new THREE.Vector2(3.1, -6.7),
-        new THREE.Vector2(3.0, -6.3),
-        new THREE.Vector2(2.5, -6.1),
-        new THREE.Vector2(2.1, -5.6),
-        new THREE.Vector2(1.5, -5.2),
-        new THREE.Vector2(1.6, -4.9),
-        new THREE.Vector2(1.2, -4.7),
+    function sleighBells(when, gain) {
+      const len = Math.floor(audioCtx.sampleRate * 0.5);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const shake = Math.pow(Math.max(0, Math.sin(i / audioCtx.sampleRate * 2 * Math.PI * 9)), 6);
+        d[i] = (Math.random() * 2 - 1) * shake * (1 - i / len);
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 6000;
+      const g = audioCtx.createGain(); g.gain.value = gain;
+      src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+      src.start(when);
+    }
 
-        // Lower stem turned column
-        new THREE.Vector2(0.75, -4.7),
-        new THREE.Vector2(0.7, -3.8),
-        new THREE.Vector2(1.2, -3.4),
-        new THREE.Vector2(0.8, -3.2),
-        new THREE.Vector2(1.55, -2.4), // Fluted Kavadi bulb
-        new THREE.Vector2(0.8, -1.6),
-        new THREE.Vector2(1.15, -1.4),
-        new THREE.Vector2(0.8, -1.2),
+    function playLanternSound(wickNumber) {
+      if (!isAudioEnabled || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const note = MELODY[Math.min(Math.max(wickNumber - 1, 0), MELODY.length - 1)];
+        bell(N[note], now + IGNITE_DELAY, 0.32);   // rings as the lantern ignites
+        sleighBells(now + Math.max(0, IGNITE_DELAY - 0.05), 0.18);
+      } catch (e) {}
+    }
 
-        // Main 5-Wick Oil Reservoir Dish (Tetiya)
-        new THREE.Vector2(0.9, -0.6),
-        new THREE.Vector2(1.8, -0.4),
-        new THREE.Vector2(3.2, -0.2),
-        new THREE.Vector2(3.55, 0.0), // Outer lip
-        new THREE.Vector2(3.35, 0.05),
-        new THREE.Vector2(3.1, -0.15), // Inner dip
-        new THREE.Vector2(2.0, -0.3),
-        new THREE.Vector2(0.8, -0.4),
+    function playFinaleSound() {
+      if (!isAudioEnabled || !audioCtx) return;
+      try {
+        let t = audioCtx.currentTime + 1.1;
+        FINALE_TAIL.forEach((n, i) => { bell(N[n], t, 0.3); t += i === FINALE_TAIL.length - 2 ? 0.45 : 0.28; });
+        [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => bell(f, t + 0.5 + i * 0.06, 0.22));
+        for (let k = 0; k < 6; k++) sleighBells(t + k * 0.25, 0.22);
+      } catch (e) {}
+    }
 
-        // Column above main dish
-        new THREE.Vector2(0.7, 0.0),
-        new THREE.Vector2(0.65, 1.2),
-        new THREE.Vector2(0.95, 1.4),
-        new THREE.Vector2(0.7, 1.6),
+    // ========================================================================
+    // 3. SCENES  (display.html = office, display.html?scene=forest = forest)
+    //    The background is a real photo seen through a virtual camera that
+    //    matches it, so the photo's ground becomes an invisible plane at
+    //    y = -CAM_H and 3D objects placed on it sit on the real snow.
+    //    - office: assets/vario-bg.jpg, a normal (pinhole) photo, already night
+    //    - forest: Poly Haven "Snowy Forest Path 01" (CC0), an 8192x4096 panorama
+    //      crop (assets/forest-path.jpg) graded from day to night in the shader
+    // ========================================================================
+    const DEG = Math.PI / 180;
+    const SCENE_ID = new URLSearchParams(location.search).get('scene') === 'forest' ? 'forest' : 'office';
 
-        // Upper second tier dish
-        new THREE.Vector2(1.4, 1.8),
-        new THREE.Vector2(2.1, 2.0),
-        new THREE.Vector2(1.9, 1.9),
-        new THREE.Vector2(0.7, 1.95),
+    // Glowing circuit traces (a "bus" line plus a branch to every lantern), with a
+    // pulse that travels to each lantern before it ignites. Set false to hide.
+    const SHOW_TRACES = true;
 
-        // Spindle to crown finial
-        new THREE.Vector2(0.55, 2.5),
-        new THREE.Vector2(0.85, 2.8),
-        new THREE.Vector2(0.6, 3.2),
-        new THREE.Vector2(0.9, 3.5),
-        new THREE.Vector2(0.4, 3.7),
-        new THREE.Vector2(0, 3.8)
+    function seededRandom(seed) {                // mulberry32: same layout on every load
+      return () => {
+        seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+        let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // ---- office photo camera: level, ~84 deg horizontal field of view ----------
+    const OFFICE_CAM = { w: 2752, h: 1536, tanX: Math.tan(42 * DEG) };
+    OFFICE_CAM.tanY = OFFICE_CAM.tanX * OFFICE_CAM.h / OFFICE_CAM.w;
+    const OFFICE_CAM_H = 3.7;                   // estimated camera height above the car park (m)
+    // Ground point seen at photo position (u, v), 0..1 from the top-left
+    function officeGround(u, v) {
+      const dx = (u - 0.5) * 2 * OFFICE_CAM.tanX, dy = (0.5 - v) * 2 * OFFICE_CAM.tanY;
+      if (dy >= -0.01) return null;
+      const t = OFFICE_CAM_H / -dy;
+      return { x: dx * t, z: -t };
+    }
+    // 3D point at a given depth seen at photo position (u, v)
+    function officePoint(u, v, depth) {
+      return new THREE.Vector3((u - 0.5) * 2 * OFFICE_CAM.tanX * depth, (0.5 - v) * 2 * OFFICE_CAM.tanY * depth, -depth);
+    }
+
+    // ---- forest path geometry ---------------------------------------------------
+    const PATH_X = 0.146;              // path centre line (x), path runs along -z
+    const PATH_HALF = 0.6;             // half width of the path (m)
+
+    const SCENES = {
+      office: {
+        image: 'assets/vario-bg.jpg', proj: 1, tan: [OFFICE_CAM.tanX, OFFICE_CAM.tanY],
+        camH: OFFICE_CAM_H, grade: 0, exposure: 0.45, bloomThreshold: 0.72,   // darkened so the lights stand out
+        // tight bloom: a wide radius spreads the bright logo/tree into a haze with
+        // visible rectangular edges against the black sky
+        bloomRadius: 0.22, bloomStrength: 0.8, bloomFinaleBoost: 0.15,
+        camPitch: 0, camFov: 48, finalePitch: 0, finaleFov: 3, drift: 0.45, panK: 0.15, panMax: 2.2 * DEG,
+        lanternScale: 2.3,
+        // brightly lit photo: warm light from the building + strong snow bounce
+        light: { moon: 0.25, hemi: [0xbcc8e6, 0x8a8f99, 1.1], fill: 1.0, envK: 1.4, ledOff: [0.09, 0.09, 0.1] },
+        bus: true, igniteDelay: 0.6,
+        // LED tree at the corner where the left building meets the red wall;
+        // presents around its base
+        tree: (() => { const g = officeGround(0.37, 0.66); return { x: g.x, z: g.z, h: 6.5, r: 2.0 }; })(),
+        // The circuit bus runs from the foreground across the car park and ends
+        // at the tree; at the finale the pulse runs the last stretch into it.
+        busA: officeGround(0.66, 0.95), busEnd: 'tree',   // bottom right -> tree
+        chips: [[0.3, -1], [0.5, 1], [0.7, -1]],   // IC chips along the bus: fraction of its length, side
+        // Snowy car park in photo uv (top-left origin): lanterns stay inside it
+        // ...and inside the "safe" middle of the photo, which stays on screen on
+        // 16:9, 16:10 and 4:3 displays, even with the finale zoom
+        groundArea: (u, v) => u > 0.2 && u < 0.8 && v < 0.86 && v > (u < 0.58 ? 0.665 : 0.665 + (u - 0.58) * 0.45),
+        // Two deer standing in one spot on the snow (ground x, z; yaw = the way
+        // they face, radians, 0 = toward the camera), grazing head-down until all
+        // the lanterns are lit, then lifting their heads. Lanterns keep clear.
+        deer: [
+          { model: 'models/deer-doe.glb', scale: 1, height: 1.6, pos: [-10.2, -19.6], yaw: 1.25 },   // left of the tree
+          { model: 'models/deer-stag.glb', scale: 1, height: 2.4, pos: [0.6, -17.0], yaw: 1.0 }
+        ],
+        // Logo painted onto the red wall in the photo's perspective: the wall's
+        // horizontals meet at a vanishing point to the left (~u -0.12, v 0.45), so
+        // the logo quad's top/bottom follow those lines. Corners TL, TR, BR, BL.
+        logoQuad: [[0.3843, 0.2192], [0.5707, 0.1340], [0.5707, 0.1919], [0.3843, 0.2616]],
+        logo: { pos: officePoint(0.4775, 0.174, 40), width: 1 }
+      },
+      forest: {
+        image: 'assets/forest-path.jpg', proj: 0,
+        lon: [-56.25 * DEG, 56.25 * DEG], lat: [-55.02 * DEG, 34.98 * DEG],   // band covered by the crop
+        camH: 1.6, grade: 1, exposure: 0.12, bloomThreshold: 0.62,
+        bloomRadius: 0.55, bloomStrength: 0.85, bloomFinaleBoost: 0.35,
+        camPitch: -7.5, camFov: 50, finalePitch: 9.5, finaleFov: 6, drift: 1.6, panK: 0.5, panMax: 30 * DEG,
+        lanternScale: 2.0,
+        bus: true, igniteDelay: 0.75,
+        light: { moon: 0.35, hemi: [0x1a2244, 0x05070d, 0.35], fill: 0, envK: 0.8, ledOff: [0.025, 0.025, 0.03] },
+        busA: { x: PATH_X, z: -1.0 }, busB: { x: PATH_X, z: -60.0 }, deer: [],
+        tree: { x: PATH_X, z: -40, h: 8.5, r: 2.7 },
+        // written across the sky above the path; the camera tilts up to it
+        logo: { pos: new THREE.Vector3(PATH_X, 9.0, -30), width: 5.6 }
+      }
+    };
+    const S = SCENES[SCENE_ID];
+    const BUS_ON = SHOW_TRACES && S.bus;           // circuit bus + a branch to every lantern
+    const IGNITE_DELAY = BUS_ON ? S.igniteDelay : 0.25;
+    const CAM_H = S.camH;
+    const LANTERN_SCALE = S.lanternScale;
+    const LOGO_POS = S.logo.pos;
+    const LOGO_WIDTH = S.logo.width;
+    const BUS_A = new THREE.Vector2(S.busA.x, S.busA.z);
+    // Office: the bus ends at the front edge of the tree
+    const BUS_B = S.busEnd === 'tree'
+      ? (() => { const t = new THREE.Vector2(S.tree.x, S.tree.z); return t.clone().sub(t.clone().sub(BUS_A).normalize().multiplyScalar(S.tree.r * 0.45)); })()
+      : new THREE.Vector2(S.busB.x, S.busB.z);
+    const BUS_DIR = BUS_B.clone().sub(BUS_A).normalize();
+    const BUS_LEN = BUS_B.distanceTo(BUS_A);
+    function alongBus(x, z) { return new THREE.Vector2(x, z).sub(BUS_A).dot(BUS_DIR); }
+
+    // ---- 3D decor -----------------------------------------------------------
+    // LED spiral Christmas tree: fills bottom-up with progress
+    const TREE_POS = new THREE.Vector3(S.tree.x, -CAM_H, S.tree.z);
+    const TREE_H = S.tree.h;
+    const TREE_R = S.tree.r;
+    const TREE_STRANDS = 8;
+    const TREE_LEDS_PER = 120;
+
+    // Forest only: the photo's snow rises into banks beside the road while the
+    // ground plane is flat, so objects out there are lifted (estimated profile).
+    function bankHeight(x) {
+      if (SCENE_ID !== 'forest') return 0;
+      const d = Math.abs(x - PATH_X);
+      const t = Math.min(1, Math.max(0, (d - (PATH_HALF + 0.35)) / 0.8));
+      return t * t * (3 - 2 * t) * 0.3;
+    }
+    // Where a raised object's base appears on the flat ground plane (for the
+    // background shader's light pools, shadows and trace branches)
+    function onPlane(x, y, z) {
+      const k = CAM_H / Math.max(0.05, -y);
+      return new THREE.Vector3(x * k, -CAM_H, z * k);
+    }
+
+    const GIFT_COLORS = [0xa3237c, 0xc25a22, 0x3a3ab8, 0xb8902e];
+
+    // Forest: gifts at the path edge, 20 lanterns scattered off the road on both sides
+    function forestLayout() {
+      const GIFT_OFFSET = PATH_HALF + 0.36;
+      const gifts = [
+        { x: PATH_X - GIFT_OFFSET, z: -3.8,  s: 0.3,  c: 0xa3237c },
+        { x: PATH_X + GIFT_OFFSET, z: -4.45, s: 0.26, c: 0xc25a22 },
+        { x: PATH_X - GIFT_OFFSET, z: -6.6,  s: 0.24, c: 0x3a3ab8 },
+        { x: PATH_X + GIFT_OFFSET, z: -7.45, s: 0.3,  c: 0xa3237c },
+        { x: PATH_X - GIFT_OFFSET, z: -10.4, s: 0.28, c: 0xb8902e },
+        { x: PATH_X + GIFT_OFFSET, z: -11.6, s: 0.26, c: 0x3a3ab8 },
+        { x: PATH_X - GIFT_OFFSET, z: -15.5, s: 0.3,  c: 0xc25a22 }
       ];
-
-      const latheGeo = new THREE.LatheGeometry(points, 64);
-      const latheMesh = new THREE.Mesh(latheGeo, brassMaterial);
-      latheMesh.castShadow = true;
-      latheMesh.receiveShadow = true;
-      lampGroup.add(latheMesh);
-
-      // 2. THE 15 AUTHENTIC CEREMONIAL WICK SPOUTS & FLAMES
-      // Two-Tier Architecture: 10 Wicks on Lower Main Dish + 5 Wicks on Upper Tier
-      const lowerRadius = 3.55;
-      const lowerY = 0.02;
-      const upperRadius = 2.05;
-      const upperY = 1.95;
-
-      for (let i = 0; i < MAX_WICKS; i++) {
-        const isLowerTier = i < LOWER_TIER_COUNT;
-        const angle = getWickAngle(i);
-        const radius = isLowerTier ? lowerRadius : upperRadius;
-        const posY = isLowerTier ? lowerY : upperY;
-        const scaleFactor = isLowerTier ? 1.0 : 0.82;
-
-        const wickAnchor = new THREE.Group();
-        wickAnchor.position.set(
-          Math.sin(angle) * radius,
-          posY,
-          Math.cos(angle) * radius
-        );
-        wickAnchor.rotation.y = angle;
-
-        // Brass spout projection beak
-        const spoutGeo = new THREE.ConeGeometry(0.35 * scaleFactor, 0.7 * scaleFactor, 16);
-        const spoutMesh = new THREE.Mesh(spoutGeo, brassMaterial);
-        spoutMesh.rotation.x = Math.PI / 2;
-        spoutMesh.position.set(0, 0, 0.25 * scaleFactor);
-        wickAnchor.add(spoutMesh);
-
-        // Cotton Wick Tip
-        const wickCottonGeo = new THREE.CylinderGeometry(0.07 * scaleFactor, 0.07 * scaleFactor, 0.35 * scaleFactor, 8);
-        const wickCottonMat = new THREE.MeshStandardMaterial({ color: 0x241812, roughness: 0.9 });
-        const wickCotton = new THREE.Mesh(wickCottonGeo, wickCottonMat);
-        wickCotton.position.set(0, 0.12 * scaleFactor, 0.4 * scaleFactor);
-        wickCotton.rotation.x = 0.2;
-        wickAnchor.add(wickCotton);
-
-        // 3D Cross-Quad Flickering Flame
-        const flameGroup = new THREE.Group();
-        flameGroup.position.set(0, 0.45 * scaleFactor, 0.4 * scaleFactor);
-        flameGroup.scale.set(0.001, 0.001, 0.001); // starts unlit
-
-        const flameMat = new THREE.MeshBasicMaterial({
-          map: flameTexture,
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide
-        });
-
-        const quadW = 0.85 * scaleFactor;
-        const quadH = 1.6 * scaleFactor;
-        const quad1 = new THREE.Mesh(new THREE.PlaneGeometry(quadW, quadH), flameMat);
-        const quad2 = new THREE.Mesh(new THREE.PlaneGeometry(quadW, quadH), flameMat);
-        quad2.rotation.y = Math.PI / 2;
-        flameGroup.add(quad1);
-        flameGroup.add(quad2);
-        wickAnchor.add(flameGroup);
-
-        // 3D Point Light casting dynamic firelight on the brass
-        const lightDist = isLowerTier ? 9 : 7;
-        const lightIntensity = isLowerTier ? 2.4 : 2.0;
-        const wickPointLight = new THREE.PointLight(0xff9900, 0, lightDist, 1.6);
-        wickPointLight.position.set(0, 0.5 * scaleFactor, 0.4 * scaleFactor);
-        wickAnchor.add(wickPointLight);
-
-        lampGroup.add(wickAnchor);
-
-        wickAnchors.push(wickAnchor);
-        wickFlames.push(flameGroup);
-        wickLights.push(wickPointLight);
+      // Wide spacing that grows with distance; relaxed a little only if 20 do not fit
+      for (let relax = 1.0; relax > 0.5; relax -= 0.05) {
+        const rnd = seededRandom(20261224);
+        const out = [];
+        const minGap = (z) => (0.95 + 0.075 * Math.abs(z)) * relax;
+        for (let tries = 0; out.length < 20 && tries < 30000; tries++) {
+          const z = -(3.4 + 30 * rnd());
+          const side = rnd() < 0.5 ? -1 : 1;
+          const x = PATH_X + side * (PATH_HALF + 0.18 + 1.0 * rnd());
+          const clear = (px, pz, gap) => Math.hypot(x - px, z - pz) >= gap;
+          if (!out.every((o) => clear(o.x, o.z, minGap(z)))) continue;
+          if (!gifts.every((g) => clear(g.x, g.z, 0.5))) continue;
+          out.push({ x, z, y: -CAM_H + bankHeight(x) });
+        }
+        if (out.length === 20) return { lanterns: out.sort((p, q) => q.z - p.z), gifts };
       }
-
-      // 3. THE CROWN FINIAL: KANDYAN ROOSTER (පහනේ කුකුළා / HANSA)
-      build3DRoosterFinial(lampGroup, brassMaterial);
-
-      // 4. FLOATING 3D EMBER SPARK SYSTEM
-      createEmberSystem();
+      throw new Error('Could not place 20 lanterns');
     }
 
-    function build3DRoosterFinial(parent, material) {
-      const rooster = new THREE.Group();
-      rooster.position.set(0, 3.8, 0);
-
-      // Bird Torso
-      const bodyGeo = new THREE.SphereGeometry(0.75, 24, 24);
-      const body = new THREE.Mesh(bodyGeo, material);
-      body.scale.set(0.8, 1.1, 1.4);
-      body.position.set(0, 0.9, 0.1);
-      body.castShadow = true;
-      rooster.add(body);
-
-      // Proud Upright Neck & Head
-      const neckGeo = new THREE.CylinderGeometry(0.3, 0.45, 1.0, 16);
-      const neck = new THREE.Mesh(neckGeo, material);
-      neck.position.set(0, 1.65, 0.7);
-      neck.rotation.x = -0.2;
-      neck.castShadow = true;
-      rooster.add(neck);
-
-      const headGeo = new THREE.SphereGeometry(0.36, 16, 16);
-      const head = new THREE.Mesh(headGeo, material);
-      head.position.set(0, 2.2, 0.85);
-      rooster.add(head);
-
-      // Beak
-      const beakGeo = new THREE.ConeGeometry(0.12, 0.5, 12);
-      const beak = new THREE.Mesh(beakGeo, material);
-      beak.rotation.x = Math.PI / 2;
-      beak.position.set(0, 2.15, 1.25);
-      rooster.add(beak);
-
-      // Comb / Crest
-      const combGeo = new THREE.TorusGeometry(0.25, 0.08, 8, 16, Math.PI);
-      const comb = new THREE.Mesh(combGeo, material);
-      comb.position.set(0, 2.5, 0.8);
-      comb.rotation.y = Math.PI / 2;
-      rooster.add(comb);
-
-      // Ornate Arched Tail Plumes (Traditional curved brass feathers)
-      const tailGroup = new THREE.Group();
-      tailGroup.position.set(0, 1.2, -0.6);
-
-      for (let f = 0; f < 5; f++) {
-        const spread = (f - 2) * 0.12;
-        const curve = new THREE.QuadraticBezierCurve3(
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(spread * 1.5, 1.8, -1.2),
-          new THREE.Vector3(spread * 2.2, 2.6 - Math.abs(spread) * 0.5, -0.3)
-        );
-        const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.09 - f * 0.01, 8, false);
-        const feather = new THREE.Mesh(tubeGeo, material);
-        feather.castShadow = true;
-        tailGroup.add(feather);
-      }
-      rooster.add(tailGroup);
-
-      parent.add(rooster);
+    // Office: 20 lanterns scattered on both sides of the circuit bus that runs
+    // across the car park to the tree (lit in order along it); the presents sit
+    // around the base of the tree. Seeded, so identical on every load.
+    function officeUV(x, z) {
+      return [0.5 + (x / -z) / (2 * OFFICE_CAM.tanX), 0.5 + (CAM_H / -z) / (2 * OFFICE_CAM.tanY)];
     }
-
-    function createEmberSystem() {
-      const emberCount = 60;
-      const emberGeo = new THREE.BufferGeometry();
-      const positions = new Float32Array(emberCount * 3);
-
-      for (let i = 0; i < emberCount * 3; i += 3) {
-        positions[i] = (Math.random() - 0.5) * 6;
-        positions[i + 1] = -100; // inactive
-        positions[i + 2] = (Math.random() - 0.5) * 6;
-      }
-
-      emberGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-      const emberMat = new THREE.PointsMaterial({
-        color: 0xffd54f,
-        size: 0.18,
-        transparent: true,
-        opacity: 0.8,
-        blending: THREE.AdditiveBlending
+    // Ground footprint of each deer (body ~2 m long), kept clear by the layout
+    const DEER_SAMPLES = (S.deer || []).flatMap((d) => [-1.2, -0.6, 0, 0.6, 1.2].map((k) =>
+      ({ x: d.pos[0] + Math.sin(d.yaw) * k, z: d.pos[1] + Math.cos(d.yaw) * k })));
+    // Each deer's box on screen (photo uv), so no lantern shows behind one
+    const DEER_SCREEN = SCENE_ID === 'office' ? (S.deer || []).map((d) => {
+      const [u, v] = officeUV(d.pos[0], d.pos[1]);
+      const depth = -d.pos[1];
+      const w = 1.6 / depth / (2 * OFFICE_CAM.tanX), h = d.height / depth / (2 * OFFICE_CAM.tanY);
+      return [u - w, u + w, v - h - 0.01, v + 0.03];
+    }) : [];
+    // IC chips beside the bus (along, side), reserved before the lanterns are
+    // placed: no lantern stands on them and no branch leaves the bus beside them
+    const CHIP_OFF = 0.05 + 0.4 + 0.6;          // bus edge + pin gap + half body
+    const CHIP_SLOTS = S.chips ? S.chips.map(([f, side]) => ({ a: f * BUS_LEN, side })) : [];
+    function chipCentre(c) {
+      const perp = new THREE.Vector2(-BUS_DIR.y, BUS_DIR.x);
+      return { x: BUS_A.x + BUS_DIR.x * c.a + perp.x * CHIP_OFF * c.side, z: BUS_A.y + BUS_DIR.y * c.a + perp.y * CHIP_OFF * c.side };
+    }
+    function officeLayout() {
+      const gr = seededRandom(7);
+      const gifts = [0, 1, 2, 3, 4, 5, 6].map((k) => {
+        const ang = Math.PI * 0.15 + k * (Math.PI * 1.7 / 6) + (gr() - 0.5) * 0.3;   // front arc of the tree
+        const r = S.tree.r + 0.35 + gr() * 0.5;
+        return { x: S.tree.x + Math.sin(ang) * r, z: S.tree.z + Math.cos(ang) * r, s: 0.3 + gr() * 0.14, c: GIFT_COLORS[k % 4] };
       });
-
-      emberParticles = new THREE.Points(emberGeo, emberMat);
-      scene.add(emberParticles);
+      const perp = new THREE.Vector2(-BUS_DIR.y, BUS_DIR.x);
+      const aspect = OFFICE_CAM.w / OFFICE_CAM.h;
+      // Sampled evenly on screen (photo uv) so the lanterns spread across the
+      // whole car park, left to right, and each reads clearly
+      for (let relax = 1.0; relax > 0.3; relax -= 0.05) {
+        const rnd = seededRandom(20261226);
+        const out = [];
+        for (let tries = 0; out.length < 20 && tries < 40000; tries++) {
+          const u = 0.2 + 0.6 * rnd(), v = 0.665 + 0.2 * rnd();
+          if (!S.groundArea(u, v)) continue;
+          const g = officeGround(u, v);
+          const x = g.x, z = g.z;
+          const rel = new THREE.Vector2(x - BUS_A.x, z - BUS_A.y);
+          const along = rel.dot(BUS_DIR), off = rel.dot(perp);
+          if (along < -0.8 || along > BUS_LEN - 1.0 || Math.abs(off) < 1.1 || Math.abs(off) > 6.5) continue;   // near, not on, the main line
+          if (Math.hypot(x - S.tree.x, z - S.tree.z) < S.tree.r + 2.0) continue;
+          if (!gifts.every((q) => Math.hypot(x - q.x, z - q.z) > 1.3)) continue;
+          if (!DEER_SAMPLES.every((p) => Math.hypot(x - p.x, z - p.z) > 2.4)) continue;
+          if (CHIP_SLOTS.some((c) => { const q = chipCentre(c); return Math.hypot(x - q.x, z - q.z) < 2.2; })) continue;
+          if (DEER_SCREEN.some((b) => u > b[0] && u < b[1] && v > b[2] && v < b[3])) continue;
+          const ok = out.every((o) => Math.hypot(x - o.x, z - o.z) > 2.0 * relax &&
+            Math.hypot((u - o.u) * aspect, v - o.v) > 0.125 * relax);
+          if (!ok) continue;
+          out.push({ x, z, y: -CAM_H, u, v });
+        }
+        if (out.length === 20) return { lanterns: out.sort((p, q) => alongBus(p.x, p.z) - alongBus(q.x, q.z)), gifts };
+      }
+      throw new Error('Could not place 20 lanterns');
     }
 
-    function onWindowResize() {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    }
-
-    // ========================================================================
-    // 4. ANIMATION LOOP & ROTATION ENGINE
-    // ========================================================================
-    let clock = new THREE.Clock();
-
-    function animate() {
-      if (!renderer || !scene || !camera) return;
-      requestAnimationFrame(animate);
-
-      const delta = clock.getDelta();
-      const elapsed = clock.getElapsedTime();
-
-      // Controls update
-      controls.update();
-
-      // 1. ROTATION LOGIC ("this should rotate when lighting")
-      if (lampGroup) {
-        if (celebrationSpinRemaining > 0) {
-          // Auspicious celebratory 360-degree spin for grand finale
-          const spinStep = Math.min(0.05, celebrationSpinRemaining);
-          lampGroup.rotation.y += spinStep;
-          celebrationSpinRemaining -= spinStep;
-        } else if (targetRotationY !== null) {
-          // Smoothly interpolate lamp toward spotlight wick angle
-          const diff = targetRotationY - lampGroup.rotation.y;
-          lampGroup.rotation.y += diff * 0.055;
-
-          if (Math.abs(diff) < 0.003) {
-            lampGroup.rotation.y = targetRotationY;
-            targetRotationY = null;
-          }
-        } else if (isAutoRotating) {
-          if (autoRotateMode === 'sway') {
-            // Ceremonial swaying arc keeping all 5 flames facing the audience
-            const targetSway = Math.sin(elapsed * 0.45) * 0.18;
-            lampGroup.rotation.y += (targetSway - lampGroup.rotation.y) * 0.04;
-          } else {
-            // Continuous 360 degree rotation
-            lampGroup.rotation.y += BASE_ROTATION_SPEED;
-          }
+    // Homography (4 point pairs) as a row-major 3x3, used to map photo uv to logo uv
+    function homography(src, dst) {
+      const A = [], b = [];
+      for (let i = 0; i < 4; i++) {
+        const [x, y] = src[i], [u, v] = dst[i];
+        A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+        A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+      }
+      for (let c = 0; c < 8; c++) {
+        let piv = c;
+        for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+        [A[c], A[piv]] = [A[piv], A[c]]; [b[c], b[piv]] = [b[piv], b[c]];
+        for (let r = 0; r < 8; r++) {
+          if (r === c) continue;
+          const f = A[r][c] / A[c][c];
+          for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+          b[r] -= f * b[c];
         }
       }
+      const h = b.map((v, i) => v / A[i][i]);
+      return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+    }
 
-      // 2. 3D FLAME FLICKER & POINT LIGHT PULSATION
-      wickFlames.forEach((flame, index) => {
-        if (index < currentLitWicks) {
-          // Organic flickering scale & tilt
-          const flickerA = Math.sin(elapsed * 18 + index * 2.3) * 0.06;
-          const flickerB = Math.cos(elapsed * 24 + index * 1.7) * 0.04;
-          flame.scale.set(1.0 + flickerA, 1.0 + flickerB, 1.0 + flickerA);
-          flame.rotation.z = Math.sin(elapsed * 12 + index) * 0.08;
+    const LAYOUT = SCENE_ID === 'forest' ? forestLayout() : officeLayout();
+    const LANTERNS = LAYOUT.lanterns;   // lit nearest-first
+    const GIFTS = LAYOUT.gifts;
+    const LANTERN_PLANE = LANTERNS.map((p) => onPlane(p.x, p.y, p.z));
 
-          // Light intensity pulse
-          const lightPulse = Math.sin(elapsed * 15 + index * 3) * 0.35;
-          wickLights[index].intensity = 2.6 + lightPulse;
-        } else {
-          flame.scale.set(0.001, 0.001, 0.001);
-          wickLights[index].intensity = 0;
-        }
+    // Branch taps on the bus: near each lantern's own position along it, but at
+    // least TAP_GAP apart from the previous tap on the same side, so parallel
+    // branches never merge into one line.
+    const TAP_GAP = 0.55;
+    const TAPS = (() => {
+      const perp = new THREE.Vector2(-BUS_DIR.y, BUS_DIR.x);
+      const info = LANTERN_PLANE.map((p) => {
+        const rel = new THREE.Vector2(p.x - BUS_A.x, p.z - BUS_A.y);
+        return { along: rel.dot(BUS_DIR), side: Math.sign(rel.dot(perp)) || 1 };
       });
-
-      // 3. RISING 3D EMBER PARTICLES
-      if (emberParticles && currentLitWicks > 0) {
-        const positions = emberParticles.geometry.attributes.position.array;
-        for (let i = 0; i < positions.length; i += 3) {
-          if (positions[i + 1] < -50 || positions[i + 1] > 6) {
-            // Pick a random lit wick to emit from
-            const litIdx = Math.floor(Math.random() * currentLitWicks);
-            const anchor = wickAnchors[litIdx];
-            if (anchor && lampGroup) {
-              const worldPos = new THREE.Vector3();
-              anchor.getWorldPosition(worldPos);
-              positions[i] = worldPos.x + (Math.random() - 0.5) * 0.3;
-              positions[i + 1] = worldPos.y + 0.6;
-              positions[i + 2] = worldPos.z + (Math.random() - 0.5) * 0.3;
-            }
-          } else {
-            positions[i + 1] += 0.04;
-            positions[i] += Math.sin(elapsed * 3 + i) * 0.01;
-          }
-        }
-        emberParticles.geometry.attributes.position.needsUpdate = true;
-      }
-
-      renderer.render(scene, camera);
-    }
-
-    // ========================================================================
-    // 5. CEREMONIAL STATE MANAGEMENT & LIGHTING SYNCHRONIZATION
-    // ========================================================================
-    const ambientRoomGlow = document.getElementById('ambient-room-glow');
-    const displayWickDots = document.getElementById('display-wick-dots');
-    const displayWickCount = document.getElementById('display-wick-count');
-    const bannerTitle = document.getElementById('banner-title');
-    const bannerSub = document.getElementById('banner-sub');
-    const celebrationMessage = document.getElementById('celebration-message');
-    const uiHeader = document.getElementById('ui-header');
-    const uiFooter = document.getElementById('ui-footer');
-    const rotateToggleBtn = document.getElementById('rotate-toggle-btn');
-    const rotateIndicator = document.getElementById('rotate-indicator');
-    const audioToggleBtn = document.getElementById('audio-toggle-btn');
-    const displayFullscreenBtn = document.getElementById('display-fullscreen-btn');
-
-    let currentLitWicks = 0;
-
-    function getDynamicGlow(count) {
-      const ratio = Math.min(count / MAX_WICKS, 1.0);
-      const opacity = (0.22 + ratio * 0.78).toFixed(2);
-      const scale = (1.0 + ratio * 0.38).toFixed(2);
-      const r = 255;
-      const g = Math.floor(170 + ratio * 55);
-      const b = Math.floor(40 + ratio * 50);
-      const a1 = (0.05 + ratio * 0.65).toFixed(2);
-      const a2 = (0.02 + ratio * 0.45).toFixed(2);
-      return {
-        bg: `radial-gradient(circle at 50% 45%, rgba(${r}, ${g}, ${b}, ${a1}) 0%, rgba(255, 120, 20, ${a2}) 50%, transparent 85%)`,
-        opacity: opacity,
-        scale: scale
-      };
-    }
-
-    function updateLampDisplay(targetCount, triggeredByEvent = false) {
-      const newCount = Math.min(Math.max(targetCount || 0, 0), MAX_WICKS);
-      const isIncreasing = newCount > currentLitWicks;
-      const previousCount = currentLitWicks;
-      currentLitWicks = newCount;
-
-      // Update Top Status Counter
-      displayWickCount.textContent = `${currentLitWicks} / ${MAX_WICKS}`;
-
-      // Update Top Dots (15 dots in 2 tiers)
-      const dots = displayWickDots.querySelectorAll('div > span');
-      dots.forEach((dot, idx) => {
-        if (idx < currentLitWicks) {
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-gold-400 shadow-[0_0_8px_#facc15] transition-all duration-500';
-        } else {
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-white/20 transition-all duration-500';
-        }
+      const lo = 0.35, hi = BUS_LEN - 0.35;
+      const taps = info.map((o) => Math.min(hi, Math.max(lo, o.along)));
+      [-1, 1].forEach((side) => {
+        const idx = info.map((o, i) => (o.side === side ? i : -1)).filter((i) => i >= 0).sort((a, b) => taps[a] - taps[b]);
+        const zones = CHIP_SLOTS.filter((c) => c.side === side).map((c) => [c.a - 1.4, c.a + 1.4]);
+        const clearZone = (t) => { for (const [z0, z1] of zones) if (t > z0 && t < z1) return t < (z0 + z1) / 2 ? z0 : z1; return t; };
+        if (idx.length) taps[idx[0]] = clearZone(taps[idx[0]]);
+        for (let n = 1; n < idx.length; n++) taps[idx[n]] = clearZone(Math.max(taps[idx[n]], taps[idx[n - 1]] + TAP_GAP));
+        for (let n = 1; n < idx.length; n++) if (taps[idx[n]] < taps[idx[n - 1]] + TAP_GAP) taps[idx[n]] = clearZone(taps[idx[n - 1]] + TAP_GAP);
+        for (let n = idx.length - 2; n >= 0; n--) if (taps[idx[n + 1]] > hi) { taps[idx[n + 1]] = hi; }
+        for (let n = idx.length - 2; n >= 0; n--) taps[idx[n]] = Math.min(taps[idx[n]], taps[idx[n + 1]] - TAP_GAP);
       });
+      return taps;
+    })();
 
-      // Update Fallback CSS Flames if active
-      if (isFallbackActive) {
-        for (let i = 1; i <= MAX_WICKS; i++) {
-          const flame = document.getElementById(`fb-flame-${i}`);
-          if (flame) {
-            if (i <= currentLitWicks) flame.classList.remove('hidden');
-            else flame.classList.add('hidden');
-          }
-        }
-      }
-
-      // ROTATE WHEN LIGHTING ("this should rotate when lighting")
-      if (isIncreasing && lampGroup && newCount > 0) {
-        const newlyLitIndex = newCount - 1; // 0 to 14
-        const wickAngle = getWickAngle(newlyLitIndex);
-
-        if (newCount === MAX_WICKS) {
-          // Grand Finale celebration: full 360-degree rotation!
-          celebrationSpinRemaining = 2 * Math.PI;
-        } else {
-          // Rotate to showcase newly lit wick facing front (+Z)
-          const targetAngle = -wickAngle;
-          const currentRot = lampGroup.rotation.y;
-          const delta = Math.atan2(Math.sin(targetAngle - currentRot), Math.cos(targetAngle - currentRot));
-          targetRotationY = currentRot + delta;
-        }
-      }
-
-      // Update Dynamic Ambient Room Glow
-      const glowSetting = getDynamicGlow(currentLitWicks);
-      ambientRoomGlow.style.background = glowSetting.bg;
-      ambientRoomGlow.style.opacity = glowSetting.opacity;
-      ambientRoomGlow.style.transform = `scale(${glowSetting.scale})`;
-
-      // Audio & Message Updates
-      if (isIncreasing) {
-        playWickIgniteSound(currentLitWicks);
-      }
-
-      // Banner Text State for 15 wicks
-      if (currentLitWicks === 0) {
-        bannerTitle.textContent = "Awaiting First Wick";
-        bannerTitle.className = "font-serif text-lg md:text-xl font-bold tracking-widest text-gold-300 uppercase";
-        bannerSub.textContent = "Guests may now step forward to the tablet to illuminate the sacred flame.";
-        celebrationMessage.classList.remove('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
-      } else if (currentLitWicks < LOWER_TIER_COUNT) {
-        bannerTitle.textContent = `Wick #${currentLitWicks} Ignited (Lower Tier)`;
-        bannerTitle.className = "font-serif text-lg md:text-xl font-bold tracking-widest text-amber-200 uppercase";
-        bannerSub.textContent = `May the light dispel darkness and bring wisdom and prosperity • ${currentLitWicks} of ${MAX_WICKS} lit`;
-        celebrationMessage.classList.remove('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
-      } else if (currentLitWicks === LOWER_TIER_COUNT) {
-        bannerTitle.textContent = `Lower Tier Complete • 10 Wicks Lit`;
-        bannerTitle.className = "font-serif text-lg md:text-xl font-bold tracking-widest text-gold-400 uppercase";
-        bannerSub.textContent = `Ascending to the Crown Tier • Next guests step forward for the upper wicks ✨`;
-        celebrationMessage.classList.remove('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
-      } else if (currentLitWicks < MAX_WICKS) {
-        bannerTitle.textContent = `Crown Wick #${currentLitWicks} Ignited (Upper Tier)`;
-        bannerTitle.className = "font-serif text-lg md:text-xl font-bold tracking-widest text-amber-100 uppercase";
-        bannerSub.textContent = `The sacred Pahana rises in full splendor • ${currentLitWicks} of ${MAX_WICKS} lit`;
-        celebrationMessage.classList.remove('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
-      } else {
-        // ALL 15 WICKS LIT - GRAND FINALE!
-        bannerTitle.textContent = "All 15 Wicks Shine in Full Radiance";
-        bannerTitle.className = "font-serif text-xl md:text-3xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-gold-400 to-amber-200 drop-shadow-[0_0_20px_rgba(250,204,21,0.9)]";
-        bannerSub.textContent = "සියලු පහන් දැල්විණි • Wishing you a luminous, joyful, and prosperous celebration!";
-        celebrationMessage.classList.add('border-emerald-400/50', 'shadow-[0_0_35px_rgba(234,179,8,0.4)]');
-
-        if (isIncreasing) {
-          playGrandFinaleSound();
-        }
-      }
-    }
-
-    // ========================================================================
-    // 6. DATABASE SYNC (Firebase Realtime Database + Fallback)
-    // ========================================================================
-    if (lampStateRef) {
-      lampStateRef.on('value', (snapshot) => {
-        const val = snapshot.val();
-        if (val && typeof val.litWicks === 'number') {
-          console.log("Firebase display received litWicks:", val.litWicks);
-          updateLampDisplay(val.litWicks, true);
-        } else {
-          const stored = parseInt(localStorage.getItem('lampState_litWicks') || '0', 10);
-          updateLampDisplay(stored, false);
-        }
-      }, (err) => {
-        console.error("Firebase display sync error (Check Database Rules!):", err);
-        const stored = parseInt(localStorage.getItem('lampState_litWicks') || '0', 10);
-        updateLampDisplay(stored, false);
-      });
-    } else {
-      const stored = parseInt(localStorage.getItem('lampState_litWicks') || '0', 10);
-      updateLampDisplay(stored);
-    }
-
-    if (localSyncChannel) {
-      localSyncChannel.onmessage = (event) => {
-        if (event.data && typeof event.data.litWicks !== 'undefined') {
-          updateLampDisplay(event.data.litWicks, true);
-        }
-      };
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'lampState_litWicks') {
-        const newCount = parseInt(e.newValue || '0', 10);
-        updateLampDisplay(newCount, true);
-      }
+    const CHIPS = [0, 1, 2].map((i) => {
+      const c = CHIP_SLOTS[i];
+      return c ? new THREE.Vector3(c.a, CHIP_OFF * c.side, 1) : new THREE.Vector3(0, 0, 0);
     });
 
     // ========================================================================
-    // 7. KEYBOARD SHORTCUTS & EVENT TECHNICIAN CONTROLS
+    // 4. BACKGROUND SHADER: night grade + lantern light on the real snow +
+    //    glowing PCB traces under the snow + fog + stars
     // ========================================================================
-    window.setTestWicks = function(count) {
+    const BG_VERT = `
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+    const BG_FRAG = `
+      #define NL 20
+      uniform sampler2D uForest;   // the background photo
+      uniform float uProj;         // 0 = equirectangular crop (forest), 1 = pinhole photo (office)
+      uniform vec2 uLon;
+      uniform vec2 uLat;
+      uniform vec2 uTan;           // pinhole: tan(half fov) x, y
+      uniform float uGrade;        // 1 = grade a daytime photo to night
+      uniform float uH;
+      uniform float uTime;
+      uniform float uExposure;
+      uniform vec3 uLanternPos[NL];
+      uniform float uLanternLit[NL];
+      uniform float uBranchLit[NL];
+      uniform float uBusLitTo;     // bus glows from the camera out to this distance (m)
+      uniform float uPulse;        // distance of the travelling pulse head (m), < 0 = none
+      uniform float uFinale;       // 0..1
+      uniform vec2 uBusA;          // circuit "bus" line on the ground (x, z)
+      uniform vec2 uBusB;
+      uniform float uTreeLit;
+      uniform vec2 uTreePos;
+      uniform vec3 uGift[7];       // x, z, size
+      uniform float uTraces;       // 1 = draw circuit traces on the path, 0 = off
+      uniform vec3 uDeer[3];       // deer on the ground: x, z, shadow radius (0 = none)
+      uniform float uTap[NL];      // where each lantern's branch leaves the bus (m along it)
+      uniform vec3 uChip[3];       // IC chips by the bus: along, signed offset, on
+      uniform float uLogoOn;       // office: logo painted on the wall
+      uniform sampler2D uLogo;
+      uniform mat3 uLogoH;         // photo uv -> logo uv homography
+      uniform float uReveal;       // logo reveal 0..1
+      varying vec3 vDir;
+
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float segDist(vec2 p, vec2 a, vec2 b) {
+        vec2 pa = p - a, ba = b - a;
+        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+        return length(pa - ba * h);
+      }
+      vec3 brand(float k) {
+        vec3 magenta = vec3(0.84, 0.23, 0.66), orange = vec3(0.94, 0.48, 0.23), blue = vec3(0.36, 0.36, 0.94);
+        float s = fract(k);
+        return s < 0.333 ? mix(magenta, orange, s * 3.0) : (s < 0.666 ? mix(orange, blue, (s - 0.333) * 3.0) : mix(blue, magenta, (s - 0.666) * 3.0));
+      }
+
+      void main() {
+        vec3 d = normalize(vDir);
+        float lon = atan(d.x, -d.z);
+        float lat = asin(clamp(d.y, -1.0, 1.0));
+        vec2 uv = uProj < 0.5
+          ? vec2((lon - uLon.x) / (uLon.y - uLon.x), (lat - uLat.x) / (uLat.y - uLat.x))
+          : vec2(0.5 + (d.x / max(1e-3, -d.z)) / (2.0 * uTan.x), 0.5 + (d.y / max(1e-3, -d.z)) / (2.0 * uTan.y));
+        vec3 src = pow(texture2D(uForest, clamp(uv, 0.001, 0.999)).rgb, vec3(2.2));
+        float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
+
+        // Day-for-night (forest): desaturate, cool, darken. A night photo is used as is.
+        vec3 col = uGrade > 0.5 ? mix(vec3(l), src, 0.2) * vec3(0.46, 0.6, 1.0) * uExposure : src * uExposure;
+
+        // Replace the bright daytime sky with a deep night sky + stars
+        float blu = src.b - src.r;
+        float sky = uGrade * smoothstep(0.03, 0.14, blu) * smoothstep(0.18, 0.45, l) * smoothstep(-0.01, 0.08, d.y);
+        vec3 skyCol = mix(vec3(0.006, 0.009, 0.028), vec3(0.002, 0.003, 0.012), smoothstep(0.0, 0.6, d.y));
+        vec2 sc = vec2(lon * 260.0, lat * 260.0);
+        float star = step(0.9965, hash(floor(sc))) * (0.5 + 0.5 * sin(uTime * 2.0 + hash(floor(sc) + 3.0) * 40.0));
+        skyCol += vec3(0.7, 0.8, 1.0) * star * 0.25 * smoothstep(0.05, 0.3, d.y);
+        col = mix(col, skyCol, sky);
+
+        // Fades ground-only effects out toward the horizon (no seam)
+        float groundK = smoothstep(-0.004, -0.06, d.y);
+        if (d.y < -0.0005) {
+          float t = -uH / d.y;
+          vec2 g = (d * t).xz;               // point on the ground (x, z)
+          vec3 light = vec3(0.0);
+          float ao = 1.0;
+          for (int i = 0; i < NL; i++) {
+            vec2 lp = uLanternPos[i].xz;
+            float dist = length(g - lp);
+            ao *= 1.0 - 0.55 * exp(-dist * dist * 90.0);           // contact shadow
+            light += uLanternLit[i] * (1.0 / (1.0 + dist * dist * 12.0)) * exp(-dist * 1.1);
+          }
+          for (int k = 0; k < 7; k++) {
+            float dg = length(g - uGift[k].xy) / uGift[k].z;
+            ao *= 1.0 - 0.5 * exp(-dg * dg * 6.0);
+          }
+          for (int k = 0; k < 3; k++) {
+            if (uDeer[k].z <= 0.0) continue;
+            float dd = length(g - uDeer[k].xy) / uDeer[k].z;
+            ao *= 1.0 - 0.6 * exp(-dd * dd * 3.0);                   // soft shadow under the deer
+          }
+          col *= mix(1.0, ao, groundK);
+          // Warm lantern light on the white snow (snow albedo ~ photo luminance)
+          col += l * light * vec3(1.0, 0.52, 0.18) * 0.6 * groundK;
+
+          // Light from the light tree
+          float dTree = length(g - uTreePos);
+          float light2 = uTreeLit * 1.1 / (1.0 + dTree * dTree * 0.12);
+          vec3 decoCol = mix(vec3(1.0, 0.78, 0.5), brand(-g.y * 0.03 - uTime * 0.1), uFinale * 0.7);
+          col += l * light2 * decoCol * 0.45 * groundK;
+
+          // ---- PCB traces under the snow --------------------------------------
+          float w = max(0.012, t * 0.0016);   // widen with distance to stay crisp
+          float aa = fwidth(g.y) + fwidth(g.x);
+          vec2 bd = normalize(uBusB - uBusA);
+          vec2 bp = vec2(-bd.y, bd.x);
+          float busLen = length(uBusB - uBusA);
+          float busL = segDist(g, uBusA - bp * 0.05, uBusB - bp * 0.05);
+          float busR = segDist(g, uBusA + bp * 0.05, uBusB + bp * 0.05);
+          float bus = min(busL, busR);
+          float along = dot(g - uBusA, bd);   // distance along the bus
+          float busOn = smoothstep(uBusLitTo + 0.3, uBusLitTo - 0.3, along);
+          float pulse = uPulse > 0.0 ? exp(-pow(along - uPulse, 2.0) * 3.0) : 0.0;
+          float traceI = (busOn * 0.6 + pulse * 2.5) * (1.0 - smoothstep(w - aa, w + aa, bus));
+          float glowI = (busOn * 0.12 + pulse * 0.6) * exp(-bus * bus / (w * w * 30.0));
+
+          // The whole board shows faintly before it is lit (etched copper)
+          float base = 0.2 * (1.0 - smoothstep(w - aa, w + aa, bus));
+
+          // Branches: each lantern has its own tap on the bus (uTap, spaced so
+          // neighbours never share one). The trace leaves the bus at a right
+          // angle, turns 45 degrees and runs straight into the lantern's via.
+          for (int i = 0; i < NL; i++) {
+            vec2 lp = uLanternPos[i].xz;
+            vec2 q = uBusA + bd * uTap[i];
+            float sd = dot(lp - q, bp);
+            float side = sd >= 0.0 ? 1.0 : -1.0;
+            float da = dot(lp - q, bd);                 // along-bus offset to cover
+            float span = max(0.0, abs(sd) - 0.05 - 0.16);
+            float k = min(abs(da), span);               // diagonal length
+            vec2 p0 = q + bp * side * 0.05;             // pad on the bus edge
+            vec2 p1 = p0 + bp * side * (span - k);      // straight out...
+            vec2 p2 = p1 + bp * side * k + bd * sign(da) * k;   // ...45 degree turn...
+            vec2 c = lp - bp * side * 0.16;             // ...to the via by the lantern
+            float br = min(segDist(g, p0, p1), min(segDist(g, p1, p2), segDist(g, p2, c)));
+            float via = abs(length(g - c) - 0.06);
+            float pad = abs(length(g - p0) - 0.035);
+            float shape = min(br, min(via, pad));
+            float line = 1.0 - smoothstep(w - aa, w + aa, shape);
+            base = max(base, 0.16 * line);
+            traceI += uBranchLit[i] * 0.85 * line;
+            glowI += uBranchLit[i] * 0.1 * exp(-shape * shape / (w * w * 30.0));
+          }
+
+          // IC chips soldered onto the bus: body outline, pin-1 dot and pins;
+          // the pins on the bus side run to the bus. They light as the bus reaches them.
+          for (int j = 0; j < 3; j++) {
+            if (uChip[j].z < 0.5) continue;
+            float cs = uChip[j].y >= 0.0 ? 1.0 : -1.0;
+            vec2 cc = uBusA + bd * uChip[j].x + bp * uChip[j].y;
+            vec2 lc = vec2(dot(g - cc, bd), dot(g - cc, bp) * cs);   // local: x along, y away from bus
+            vec2 hs = vec2(1.05, 0.6);
+            vec2 e = abs(lc) - hs;
+            float box = max(e.x, e.y);
+            float outline = abs(box);
+            float inside = 1.0 - smoothstep(-0.02, 0.02, box);
+            // pins every 0.2 m on both long sides; bus-side pins reach the bus
+            float px = abs(lc.x - (floor((lc.x + 0.875) / 0.25 + 0.5) * 0.25 - 0.875));
+            float pinReach = lc.y < 0.0 ? (abs(uChip[j].y) - hs.y - 0.05) : 0.25;
+            float pinY = lc.y < 0.0 ? (-lc.y - hs.y) : (lc.y - hs.y);
+            float pin = (abs(lc.x) < 0.9 && pinY > 0.0 && pinY < pinReach) ? px : 1e3;
+            float dot1 = length(lc - vec2(-0.78, 0.34)) - 0.07;
+            float shape = min(min(outline, pin), max(dot1, 0.0));
+            float line = 1.0 - smoothstep(w - aa, w + aa, shape);
+            float on = smoothstep(uBusLitTo - 0.3, uBusLitTo - 1.2, uChip[j].x) + uFinale;
+            base = max(base, 0.22 * line);
+            traceI += min(on, 1.0) * (0.8 * line + 0.12 * inside);
+            glowI += min(on, 1.0) * 0.12 * exp(-shape * shape / (w * w * 30.0));
+          }
+          traceI += base * (1.0 - uFinale);
+          vec3 copper = vec3(1.0, 0.6, 0.22);
+          vec3 traceCol = mix(copper, brand(along * 0.035 - uTime * 0.12), uFinale);
+          col += traceCol * (traceI + glowI) * (0.9 + 0.6 * uFinale) * groundK * uTraces;
+        }
+        vec2 uvTop = vec2(uv.x, 1.0 - uv.y);
+        // ---- Logo on the wall, in the wall's perspective ----
+        if (uLogoOn > 0.5) {
+          vec3 q = uLogoH * vec3(uvTop, 1.0);
+          vec2 luv = q.xy / q.z;
+          if (luv.x >= 0.0 && luv.x <= 1.0 && luv.y >= 0.0 && luv.y <= 1.0) {
+            // trim the image's 1px semi-transparent border so no outline box shows
+            float inner = smoothstep(0.0, 0.03, luv.x) * smoothstep(1.0, 0.97, luv.x) * smoothstep(0.0, 0.08, luv.y) * smoothstep(1.0, 0.92, luv.y);
+            float m = texture2D(uLogo, vec2(luv.x, 1.0 - luv.y)).a * inner;
+            float edge = uReveal * 1.15 - 0.075;
+            float shown = smoothstep(edge + 0.02, edge - 0.02, luv.x);
+            float sweep = exp(-pow((luv.x - edge) * 40.0, 2.0)) * step(0.01, uReveal) * step(uReveal, 0.99);
+            col += vec3(1.0, 0.93, 0.82) * m * shown * 2.4 + vec3(1.0, 0.7, 0.35) * sweep * (0.25 + m * 2.0) * 0.6;
+          }
+        }
+
+        // Low mist hugging the horizon, symmetric above/below so there is no seam
+        col = mix(col, vec3(0.006, 0.009, 0.02), exp(-abs(d.y) * 9.0) * 0.6 * uGrade);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    // ========================================================================
+    // 5. FLAME SHADER (from the lamp display, tuned for a lantern wick)
+    // ========================================================================
+    const FLAME_VERT = `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `;
+    const FLAME_FRAG = `
+      uniform float uTime; uniform float uSeed; uniform float uIntensity;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+      void main() {
+        float t = uTime + uSeed * 17.0;
+        float h = clamp((vUv.y - 0.06) / 0.88, 0.0, 1.0);
+        float n = noise(vec2(vUv.x * 4.0, vUv.y * 5.0 - t * 3.0));
+        float x = vUv.x - 0.5 + (n - 0.5) * 0.1 * h + sin(t * 2.3 + h * 4.0) * 0.02 * h * h;
+        float width = 0.3 * pow(sin(3.14159 * pow(h, 0.6)), 0.9) * (1.0 - 0.3 * h) + 0.001;
+        float d = abs(x) / width;
+        float body = smoothstep(1.0, 0.45, d) * smoothstep(0.0, 0.05, h) * (1.0 - smoothstep(0.8 + n * 0.12, 1.0, h));
+        float core = smoothstep(0.65, 0.0, d) * smoothstep(0.7, 0.12, h);
+        vec3 col = mix(vec3(1.0, 0.32, 0.04), vec3(1.0, 0.72, 0.22), smoothstep(1.0, 0.35, d));
+        col = mix(col, vec3(1.0, 0.97, 0.86), core);
+        col = mix(col, vec3(0.25, 0.42, 1.0), smoothstep(0.2, 0.0, h) * smoothstep(1.0, 0.2, d) * 0.6);
+        float a = body * uIntensity;
+        gl_FragColor = vec4(col * a * 3.0, a);
+      }
+    `;
+
+    // ========================================================================
+    // 6. SNOWFALL SHADER (soft flakes, warm-tinted near lit lanterns)
+    // ========================================================================
+    const SNOW_VERT = `
+      #define NL 20
+      attribute float aSize;
+      attribute float aSeed;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform vec3 uLanternPos[NL];
+      uniform float uLanternLit[NL];
+      uniform vec3 uBox;     // half extents x, height, depth
+      uniform float uH;
+      varying float vWarm;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        float fall = 0.35 + aSeed * 0.55;
+        p.y = mod(p.y - uTime * fall + uH, uBox.y) - uH;
+        p.x += sin(uTime * (0.4 + aSeed) + aSeed * 30.0) * 0.25;
+        p.z += cos(uTime * (0.3 + aSeed * 0.5) + aSeed * 12.0) * 0.15;
+        float warm = 0.0;
+        for (int i = 0; i < NL; i++) {
+          float dist = length(p - (uLanternPos[i] + vec3(0.0, 0.3, 0.0)));
+          warm += uLanternLit[i] * exp(-dist * dist * 1.2);
+        }
+        vWarm = clamp(warm, 0.0, 1.5);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (300.0 / -mv.z);
+        vAlpha = smoothstep(0.15, 1.2, -mv.z) * (1.0 - smoothstep(30.0, 45.0, -mv.z));
+        gl_Position = projectionMatrix * mv;
+      }
+    `;
+    const SNOW_FRAG = `
+      uniform float uSparkle;
+      varying float vWarm;
+      varying float vAlpha;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        float r = length(c);
+        float a = smoothstep(0.5, 0.0, r);
+        a *= a;
+        vec3 cold = vec3(0.55, 0.65, 0.9) * 0.22;
+        vec3 warm = vec3(1.0, 0.62, 0.3) * 1.4;
+        vec3 col = mix(cold, warm, clamp(vWarm, 0.0, 1.0)) * (1.0 + uSparkle);
+        gl_FragColor = vec4(col * a * vAlpha, a * vAlpha);
+      }
+    `;
+
+    // ========================================================================
+    // 7. LOGO SHADER: the Variosystems wordmark drawn in light, revealed by a
+    //    sweeping "solder" line, like a trace being energised
+    // ========================================================================
+    const LOGO_VERT = FLAME_VERT;
+    const LOGO_FRAG = `
+      uniform sampler2D uMask;
+      uniform float uReveal;
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        float m = texture2D(uMask, vUv).a;
+        float edge = uReveal * 1.15 - 0.075;
+        float shown = smoothstep(edge + 0.02, edge - 0.02, vUv.x);
+        float line = exp(-pow((vUv.x - edge) * 40.0, 2.0)) * step(0.01, uReveal) * step(uReveal, 0.99);
+        vec3 col = vec3(1.0, 0.93, 0.82) * m * shown * (1.6 + 0.2 * sin(uTime * 2.0));
+        col += vec3(1.0, 0.7, 0.35) * line * (0.3 + m * 2.0);
+        float a = clamp(m * shown + line * 0.4, 0.0, 1.0);
+        gl_FragColor = vec4(col * a, a);
+      }
+    `;
+
+    // ========================================================================
+    // 8. THREE.JS SETUP
+    // ========================================================================
+    let renderer, scene, camera, composer, bloomPass, clock;
+    let bgMaterial, snowMaterial, logoMaterial;
+    const lanterns = [];            // { group, flame, glassMat, halo, litLevel }
+    const pointLights = [];
+    let lanternModelReady = false;
+    let currentLitWicks = 0;
+    let syncedOnce = false;
+
+    // per-lantern animated state (0..1)
+    const lanternLit = new Array(MAX_WICKS).fill(0);
+    const branchLit = new Array(MAX_WICKS).fill(0);
+    const igniteAt = new Array(MAX_WICKS).fill(null);   // clock time the flame ignites
+    let pulse = { from: 0, to: 0, start: -10, dur: 0.8 };
+    let tailPulse = null;           // finale: the pulse runs on from the last lantern into the tree
+    let busTarget = 0, busNow = 0;
+    let finaleStart = null;
+    const camPan = { yaw: 0, now: 0, until: 0 };
+
+    function initScene() {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      document.getElementById('stage').appendChild(renderer.domElement);
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 1000);
+      camera.position.set(0, 0, 0);
+      clock = new THREE.Clock();
+
+      // Background photo sphere
+      const forestTex = new THREE.TextureLoader().load(S.image);
+      forestTex.minFilter = THREE.LinearMipmapLinearFilter;
+      forestTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      bgMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uForest: { value: forestTex },
+          uProj: { value: S.proj },
+          uLon: { value: new THREE.Vector2(...(S.lon || [0, 1])) },
+          uLat: { value: new THREE.Vector2(...(S.lat || [0, 1])) },
+          uTan: { value: new THREE.Vector2(...(S.tan || [1, 1])) },
+          uGrade: { value: S.grade },
+          uH: { value: CAM_H },
+          uTime: { value: 0 },
+          uExposure: { value: S.exposure },
+          uLanternPos: { value: LANTERN_PLANE },
+          uLanternLit: { value: lanternLit.slice() },
+          uBranchLit: { value: branchLit.slice() },
+          uBusLitTo: { value: 0 },
+          uPulse: { value: -1 },
+          uFinale: { value: 0 },
+          uBusA: { value: BUS_A },
+          uBusB: { value: BUS_B },
+          uTraces: { value: BUS_ON ? 1 : 0 },
+          uDeer: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
+          uTap: { value: TAPS.slice() },
+          uChip: { value: CHIPS },
+          uLogoOn: { value: S.logoQuad ? 1 : 0 },
+          uLogo: { value: S.logoQuad ? new THREE.TextureLoader().load('assets/variosystems-logo.webp') : new THREE.DataTexture(new Uint8Array(4), 1, 1) },
+          uLogoH: { value: S.logoQuad ? new THREE.Matrix3().set(...homography(S.logoQuad, [[0, 0], [1, 0], [1, 1], [0, 1]])) : new THREE.Matrix3() },
+          uReveal: { value: 0 },
+          uTreeLit: { value: 0 },
+          uTreePos: { value: new THREE.Vector2(TREE_POS.x, TREE_POS.z) },
+          uGift: { value: GIFTS.map((g) => new THREE.Vector3(g.x, g.z, g.s * 0.9)) }
+        },
+        vertexShader: BG_VERT,
+        fragmentShader: BG_FRAG,
+        side: THREE.BackSide,
+        depthWrite: false,
+        toneMapped: false
+      });
+      bgMaterial.extensions = { derivatives: true };
+      const bg = new THREE.Mesh(new THREE.SphereGeometry(500, 96, 48), bgMaterial);
+      bg.renderOrder = -1;
+      scene.add(bg);
+
+      // Night environment for reflections on the lantern metal/glass
+      scene.environment = buildNightEnvironment();
+      const moon = new THREE.DirectionalLight(0x8fa6ff, 0.35);
+      moon.position.set(-6, 10, -4);
+      scene.add(moon);
+      moon.intensity = S.light.moon;
+      scene.add(new THREE.HemisphereLight(S.light.hemi[0], S.light.hemi[1], S.light.hemi[2]));
+      if (S.light.fill > 0) {
+        // warm light spilling from the lit building toward the camera
+        const fill = new THREE.DirectionalLight(0xffd9a8, S.light.fill);
+        fill.position.set(2, 8, -40);
+        scene.add(fill);
+      }
+
+      // Point-light pool: moved each frame to the nearest lit lanterns
+      for (let i = 0; i < 6; i++) {
+        const l = new THREE.PointLight(0xff9a3a, 0, 2.2, 2);
+        scene.add(l);
+        pointLights.push(l);
+      }
+
+      buildSnow();
+      buildLogo();
+      loadLanterns();
+      buildLightTree();
+      buildGifts();
+      buildSparks();
+      loadDeer();
+
+      // Post-processing: bloom, then gamma
+      composer = new THREE.EffectComposer(renderer);
+      composer.addPass(new THREE.RenderPass(scene, camera));
+      bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), S.bloomStrength, S.bloomRadius, S.bloomThreshold);
+      composer.addPass(bloomPass);
+      composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+
+      window.addEventListener('resize', onResize);
+    }
+
+    function buildNightEnvironment() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const env = new THREE.Scene();
+      env.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.MeshBasicMaterial({ color: 0x0a0f22, side: THREE.BackSide })));
+      const panel = (hex, s, pos, scale) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(s) }));
+        m.position.set(pos[0], pos[1], pos[2]); m.scale.set(scale[0], scale[1], scale[2]); env.add(m);
+      };
+      panel(0x9fb4ff, 1.2, [-8, 12, -6], [6, 0.5, 6]);   // moonlit sky patch
+      panel(0xdfe8ff, 0.5, [0, -10, 0], [30, 0.5, 30]);  // snow bounce
+      panel(0xffa050, 1.5, [0, 0, -14], [10, 3, 0.5]);   // distant lantern glow
+      const rt = pmrem.fromScene(env, 0.04);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    function buildSnow() {
+      const COUNT = 4500;
+      const box = new THREE.Vector3(9, 8, 40);
+      const pos = new Float32Array(COUNT * 3);
+      const size = new Float32Array(COUNT);
+      const seed = new Float32Array(COUNT);
+      for (let i = 0; i < COUNT; i++) {
+        // more flakes close to the camera, spread wider with distance
+        const z = -0.3 - Math.pow(Math.random(), 1.6) * box.z;
+        const spread = 1.2 + (-z) * 0.85;
+        pos[i * 3] = (Math.random() - 0.5) * 2 * spread;
+        pos[i * 3 + 1] = Math.random() * box.y - CAM_H;
+        pos[i * 3 + 2] = z;
+        size[i] = 0.025 + Math.random() * 0.05;
+        seed[i] = Math.random();
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+      geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+      snowMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: renderer.getPixelRatio() },
+          uLanternPos: { value: LANTERNS.map((p) => new THREE.Vector3(p.x, p.y, p.z)) },
+          uLanternLit: { value: lanternLit.slice() },
+          uBox: { value: box },
+          uH: { value: CAM_H },
+          uSparkle: { value: 0 }
+        },
+        vertexShader: SNOW_VERT,
+        fragmentShader: SNOW_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false
+      });
+      const snow = new THREE.Points(geo, snowMaterial);
+      snow.frustumCulled = false;
+      scene.add(snow);
+    }
+
+    function buildLogo() {
+      if (S.logoQuad) {                     // office: the logo is drawn in the background shader
+        logoMaterial = { uniforms: { uTime: { value: 0 }, uReveal: { value: 0 } } };
+        return;
+      }
+      // Use the logo's alpha as a mask so the black wordmark becomes light
+      const tex = new THREE.TextureLoader().load('assets/variosystems-logo.webp');
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      logoMaterial = new THREE.ShaderMaterial({
+        uniforms: { uMask: { value: tex }, uReveal: { value: 0 }, uTime: { value: 0 } },
+        vertexShader: LOGO_VERT,
+        fragmentShader: LOGO_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false
+      });
+      const logo = new THREE.Mesh(new THREE.PlaneGeometry(LOGO_WIDTH, LOGO_WIDTH * 86 / 600), logoMaterial);
+      logo.position.copy(LOGO_POS);
+      logo.lookAt(0, LOGO_POS.y, 0);
+      scene.add(logo);
+    }
+
+    function createFlameMaterial(i) {
+      return new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uSeed: { value: Math.random() + i * 0.37 }, uIntensity: { value: 1.0 } },
+        vertexShader: FLAME_VERT,
+        fragmentShader: FLAME_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      });
+    }
+
+    function haloTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(255,210,140,1)');
+      grad.addColorStop(0.25, 'rgba(255,150,60,0.35)');
+      grad.addColorStop(1, 'rgba(255,120,30,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function loadLanterns() {
+      new THREE.GLTFLoader().load('models/kerosene-lantern.glb', (gltf) => {
+        const template = gltf.scene;
+        // Locate the wick so the flame sits exactly on it
+        let wickTop = new THREE.Vector3(0, 0.1, 0);
+        template.updateMatrixWorld(true);
+        template.traverse((o) => {
+          if (o.isMesh && /wick/i.test(o.name)) {
+            const box = new THREE.Box3().setFromObject(o);
+            wickTop = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
+          }
+        });
+        const halo = haloTexture();
+
+        LANTERNS.forEach((p, i) => {
+          const g = template.clone(true);
+          let glassMat = null;
+          g.traverse((o) => {
+            if (!o.isMesh) return;
+            if (/glass/i.test(o.name)) {
+              // Simple warm-glowing glass instead of costly transmission
+              glassMat = new THREE.MeshStandardMaterial({
+                color: 0x8090a8, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.12,
+                emissive: new THREE.Color(0xff9a40), emissiveIntensity: 0, depthWrite: false, envMapIntensity: 0.35
+              });
+              o.material = glassMat;
+              o.renderOrder = 2;
+            } else {
+              o.material = o.material.clone();
+              o.material.envMapIntensity = S.light.envK;
+            }
+          });
+
+          const holder = new THREE.Group();
+          holder.position.set(p.x, p.y - 0.015, p.z);
+          holder.rotation.y = (Math.random() - 0.5) * 1.2;
+          holder.scale.setScalar(LANTERN_SCALE);
+          holder.add(g);
+
+          const flameGroup = new THREE.Group();
+          flameGroup.position.copy(wickTop);
+          flameGroup.scale.setScalar(0.001);
+          const fgeo = new THREE.PlaneGeometry(0.03, 0.065);
+          fgeo.translate(0, 0.026, 0);
+          const flame = new THREE.Mesh(fgeo, createFlameMaterial(i));
+          flame.renderOrder = 3;
+          flameGroup.add(flame);
+          const haloSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: halo, color: 0xffb060, transparent: true, depthWrite: false,
+            blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false
+          }));
+          haloSprite.scale.set(0.16, 0.16, 1);
+          haloSprite.position.copy(wickTop).add(new THREE.Vector3(0, 0.03, 0));
+          holder.add(flameGroup);
+          holder.add(haloSprite);
+          scene.add(holder);
+
+          lanterns.push({ holder, flameGroup, flame, glassMat, halo: haloSprite, wickWorld: new THREE.Vector3() });
+        });
+        lanternModelReady = true;
+      }, undefined, (err) => console.error('Lantern model failed to load:', err));
+    }
+
+    // ---------------------------------------------------------------- LEDs
+    const LED_OFF = new THREE.Color(...S.light.ledOff);   // unlit bulb
+    const LED_WARM = new THREE.Color(2.0, 1.45, 0.8);
+    const BRAND_LED = [new THREE.Color(2.4, 0.55, 1.6), new THREE.Color(2.4, 1.15, 0.5), new THREE.Color(0.9, 0.9, 2.6), new THREE.Color(2.4, 1.9, 0.7)];
+    const tmpColor = new THREE.Color();
+    let treeMesh, starMesh, starGlow;
+    const treeMeta = [];
+    let treeLevel = 0;
+
+    function makeLEDs(count, radius) {
+      const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(radius, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), count);
+      mesh.frustumCulled = false;
+      return mesh;
+    }
+
+    function brandChase(phase, out) {
+      const f = ((phase % 1) + 1) % 1 * BRAND_LED.length;
+      const a = BRAND_LED[Math.floor(f)], b = BRAND_LED[(Math.floor(f) + 1) % BRAND_LED.length];
+      return out.copy(a).lerp(b, f - Math.floor(f));
+    }
+
+    function buildLightTree() {
+      treeMesh = makeLEDs(TREE_STRANDS * TREE_LEDS_PER, 0.045);
+      const m = new THREE.Matrix4();
+      let idx = 0;
+      for (let st = 0; st < TREE_STRANDS; st++) {
+        for (let j = 0; j < TREE_LEDS_PER; j++) {
+          const u = j / (TREE_LEDS_PER - 1);
+          const r = TREE_R * Math.pow(1 - u, 1.05) + 0.04;
+          const ang = (st / TREE_STRANDS) * Math.PI * 2 + u * Math.PI * 2 * 1.25;
+          m.makeTranslation(TREE_POS.x + Math.sin(ang) * r, TREE_POS.y + 0.12 + u * TREE_H * 0.94, TREE_POS.z + Math.cos(ang) * r);
+          treeMesh.setMatrixAt(idx, m);
+          treeMesh.setColorAt(idx, LED_OFF);
+          treeMeta.push({ u, st, seed: Math.random() * 10 });
+          idx++;
+        }
+      }
+      scene.add(treeMesh);
+
+      // Gold star topper
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 0.2 : 0.48;
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+        if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      shape.closePath();
+      const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2 });
+      starGeo.center();
+      starMesh = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.18, 0.05), toneMapped: false }));
+      starMesh.position.set(TREE_POS.x, TREE_POS.y + TREE_H + 0.45, TREE_POS.z);
+      scene.add(starMesh);
+      starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: 0xffd27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
+      starGlow.position.copy(starMesh.position);
+      starGlow.scale.set(3.2, 3.2, 1);
+      scene.add(starGlow);
+    }
+
+    function buildGifts() {
+      const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xc9a040, metalness: 0.75, roughness: 0.4, envMapIntensity: 0.35 });
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0x5c6680, roughness: 1.0, metalness: 0, envMapIntensity: 0.15 });
+      GIFTS.forEach((gf, i) => {
+        const g = new THREE.Group();
+        const sz = gf.s;
+        const h = sz * (0.7 + (i % 3) * 0.15);
+        // Darkened: in moonlight the wrapping should read dim, coloured mainly where a lantern lights it
+        const wrap = new THREE.MeshStandardMaterial({ color: new THREE.Color(gf.c).multiplyScalar(0.55), roughness: 0.85, metalness: 0.0, envMapIntensity: 0.2 });
+        const box = new THREE.Mesh(new THREE.BoxGeometry(sz, h, sz), wrap);
+        box.position.y = h / 2;
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.01, h * 1.01, sz * 0.13), ribbonMat);
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(sz * 0.13, h * 1.01, sz * 1.01), ribbonMat);
+        r1.position.y = r2.position.y = h / 2;
+        const loopGeo = new THREE.TorusGeometry(sz * 0.12, sz * 0.028, 8, 20);
+        const l1 = new THREE.Mesh(loopGeo, ribbonMat);
+        l1.position.set(-sz * 0.1, h + sz * 0.1, 0);
+        l1.rotation.z = 0.55;
+        const l2 = l1.clone();
+        l2.position.x = sz * 0.1;
+        l2.rotation.z = -0.55;
+        const dust = new THREE.Mesh(new THREE.BoxGeometry(sz * 0.96, 0.014, sz * 0.92), snowMat);
+        dust.position.set(sz * 0.01, h + 0.007, -sz * 0.02);
+        g.add(box, r1, r2, l1, l2, dust);
+        g.position.set(gf.x, -CAM_H - 0.012, gf.z);
+        g.rotation.y = (i * 1.7) % Math.PI;
+        scene.add(g);
+      });
+    }
+
+    // Glowing sparks that rise from the circuit as the pulse passes
+    const SPARK_COUNT = 260;
+    let sparkGeo, sparkData, sparkPoints;
+    function buildSparks() {
+      sparkGeo = new THREE.BufferGeometry();
+      sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARK_COUNT * 3), 3));
+      sparkGeo.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(SPARK_COUNT), 1));
+      sparkData = Array.from({ length: SPARK_COUNT }, () => ({ life: 0, max: 1, x: 0, y: -100, z: 0, vy: 0, ph: 0 }));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uPixelRatio: { value: renderer.getPixelRatio() }, uFinale: { value: 0 } },
+        vertexShader: `
+          attribute float aAlpha; varying float vA; uniform float uPixelRatio;
+          void main() { vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = uPixelRatio * 7.0 * (6.0 / -mv.z) + 1.0; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `
+          varying float vA; uniform float uFinale;
+          void main() { float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r) * vA;
+            vec3 c = mix(vec3(2.2, 1.4, 0.6), vec3(1.6, 0.9, 2.2), uFinale * 0.5);
+            gl_FragColor = vec4(c * a, a); }`,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+      });
+      sparkPoints = new THREE.Points(sparkGeo, mat);
+      sparkPoints.frustumCulled = false;
+      scene.add(sparkPoints);
+    }
+    let sparkCursor = 0;
+    function emitSpark(x, y, z, spread) {
+      const sp = sparkData[sparkCursor];
+      sparkCursor = (sparkCursor + 1) % SPARK_COUNT;
+      sp.x = x + (Math.random() - 0.5) * spread;
+      sp.y = y;
+      sp.z = z + (Math.random() - 0.5) * spread;
+      sp.vy = 0.35 + Math.random() * 0.6;
+      sp.ph = Math.random() * 6;
+      sp.max = sp.life = 1.6 + Math.random() * 1.6;
+    }
+    function updateSparks(dt, t, finaleK) {
+      const pos = sparkGeo.attributes.position.array;
+      const alpha = sparkGeo.attributes.aAlpha.array;
+      for (let i = 0; i < SPARK_COUNT; i++) {
+        const sp = sparkData[i];
+        if (sp.life > 0) {
+          sp.life -= dt;
+          sp.y += sp.vy * dt;
+          sp.x += Math.sin(t * 1.7 + sp.ph) * 0.12 * dt;
+          sp.z += Math.cos(t * 1.3 + sp.ph) * 0.12 * dt;
+        }
+        pos[i * 3] = sp.x; pos[i * 3 + 1] = sp.life > 0 ? sp.y : -100; pos[i * 3 + 2] = sp.z;
+        const k = Math.max(0, sp.life / sp.max);
+        alpha[i] = k * (1 - k) * 4 * (0.6 + 0.4 * Math.sin(t * 9 + sp.ph));
+      }
+      sparkGeo.attributes.position.needsUpdate = true;
+      sparkGeo.attributes.aAlpha.needsUpdate = true;
+      sparkPoints.material.uniforms.uFinale.value = finaleK;
+    }
+
+    function updateDecor(dt, t, finaleK) {
+      // Tree fills bottom-up with ceremony progress
+      const treeTarget = currentLitWicks / MAX_WICKS;
+      treeLevel += (treeTarget - treeLevel) * Math.min(1, dt * 1.2);
+      treeMeta.forEach((a, i) => {
+        const on = Math.min(1, Math.max(0, (treeLevel - a.u) * 25 + (treeLevel > 0.999 ? 1 : 0)));
+        if (on <= 0) { treeMesh.setColorAt(i, LED_OFF); return; }
+        const tw = 0.75 + 0.25 * Math.sin(t * 2.2 + a.seed * 3);
+        if (finaleK > 0) brandChase(a.u * 3 - t * 0.5 + a.st * 0.12, tmpColor).lerp(LED_WARM, 1 - finaleK);
+        else tmpColor.copy(LED_WARM);
+        treeMesh.setColorAt(i, tmpColor.multiplyScalar(on * tw).add(LED_OFF));
+      });
+      treeMesh.instanceColor.needsUpdate = true;
+
+      // Star: dim gold until the finale, then blazing and slowly turning
+      const blaze = finaleK;
+      starMesh.material.color.setRGB(0.25 + blaze * 2.9, 0.18 + blaze * 2.1, 0.05 + blaze * 0.6);
+      starMesh.rotation.y = t * 0.6;
+      starGlow.material.opacity = blaze * (0.75 + 0.15 * Math.sin(t * 4));
+
+      bgMaterial.uniforms.uTreeLit.value = treeLevel * (0.5 + 0.5 * finaleK);
+    }
+
+    // ---- Deer grazing on the snow ---------------------------------------------
+    // Each deer stands in one spot with its head down, grazing (the head-down
+    // part of the eating clip, looped). When all the lanterns are lit it lifts
+    // its head (the rest of that clip), then stands breathing. Missing model
+    // files are skipped (the ceremony works without deer).
+    const deerList = [];   // { root, model, mixer, graze, raise, idle, up, cfg }
+    function pickClip(clips, ...patterns) {
+      for (const re of patterns) { const c = clips.find((a) => re.test(a.name)); if (c) return c; }
+      return null;
+    }
+    // The clips carry root motion (the body drifts, then snaps back each loop):
+    // remove the linear drift of the moving bone so the deer stays in place.
+    function stripRootMotion(clip) {
+      let best = null;
+      clip.tracks.forEach((tr) => {
+        if (!tr.name.endsWith('.position')) return;
+        const v = tr.values, n = v.length;
+        const d = [v[n - 3] - v[0], v[n - 2] - v[1], v[n - 1] - v[2]];
+        const len = Math.hypot(d[0], d[1], d[2]);
+        if (!best || len > best.len) best = { tr, d, len };
+      });
+      if (!best || best.len === 0) return;
+      const { tr, d } = best, T = tr.times, v = tr.values;
+      const t0 = T[0], span = Math.max(1e-6, T[T.length - 1] - t0);
+      for (let i = 0; i < T.length; i++) {
+        const k = (T[i] - t0) / span;
+        v[i * 3] -= d[0] * k; v[i * 3 + 1] -= d[1] * k; v[i * 3 + 2] -= d[2] * k;
+      }
+    }
+    // Head-down grazing and head-lift windows of the WildMesh "Stand_Eating_01"
+    // clip (seconds; the head is down from ~1.0 to ~6.5 s, back up by ~9 s)
+    const GRAZE_SPAN = [1.0, 6.4], RAISE_SPAN = [6.4, 9.2];
+    function loadDeer() {
+      if (!(S.deer || []).length) return;
+      const loader = new THREE.GLTFLoader();
+      S.deer.forEach((cfg, k) => {
+        loader.load(cfg.model, (gltf) => {
+          const model = gltf.scene;
+          // Skinned models: bounding boxes ignore the skeleton, so scale is set
+          // per model (both WildMesh deer are real-size, facing +z)
+          model.scale.setScalar(cfg.scale || 1);
+          model.traverse((o) => {
+            if (!o.isMesh) return;
+            o.frustumCulled = false;   // skinned bounds do not follow the animation
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => { if (m && 'envMapIntensity' in m) m.envMapIntensity = 0.5; });
+          });
+          const root = new THREE.Group();
+          root.add(model);
+          root.position.set(cfg.pos[0], -CAM_H, cfg.pos[1]);
+          root.rotation.y = cfg.yaw;
+          scene.add(root);
+          const mixer = new THREE.AnimationMixer(model);
+          const clips = gltf.animations || [];
+          const eat = pickClip(clips, /stand_eating/i, /graz|eat/i);
+          const idleClip = pickClip(clips, /stand_breathing|stand_idle/i, /idle|breath/i) || clips[0];
+          [eat, idleClip].forEach((c) => c && stripRootMotion(c));
+          const fps = 30;
+          const sub = (name, [a, b]) => THREE.AnimationUtils.subclip(eat, name, Math.round(a * fps), Math.round(b * fps), fps);
+          const d = { root, model, mixer, cfg, up: false };
+          if (eat) {
+            d.graze = mixer.clipAction(sub('graze', GRAZE_SPAN));
+            d.graze.setLoop(THREE.LoopPingPong);           // smooth, no snap at the loop
+            d.graze.time = (k * 1.7) % (GRAZE_SPAN[1] - GRAZE_SPAN[0]);   // out of step with each other
+            d.raise = mixer.clipAction(sub('raise', RAISE_SPAN));
+            d.raise.setLoop(THREE.LoopOnce);
+            d.raise.clampWhenFinished = true;
+          }
+          if (idleClip) d.idle = mixer.clipAction(idleClip);
+          (d.graze || d.idle) && (d.graze || d.idle).play();
+          deerList.push(d);
+          bgMaterial.uniforms.uDeer.value[k].set(cfg.pos[0], cfg.pos[1], cfg.height * 0.42);
+          // restored after the finale (page reload): heads already up
+          if (finaleStart !== null) liftHead(d, 0);
+        }, undefined, () => console.warn('[deer] model not found, skipped:', cfg.model));
+      });
+    }
+    function liftHead(d, fade) {
+      if (d.up) return;
+      d.up = true;
+      const from = d.graze;
+      if (d.raise) {
+        d.raise.reset().play();
+        if (from && fade > 0) from.crossFadeTo(d.raise, fade, false); else if (from) from.stop();
+        // then settle into a calm standing idle
+        if (d.idle) {
+          const onDone = (e) => {
+            if (e.action !== d.raise) return;
+            d.mixer.removeEventListener('finished', onDone);
+            d.idle.reset().play();
+            d.raise.crossFadeTo(d.idle, 1.2, false);
+          };
+          d.mixer.addEventListener('finished', onDone);
+        }
+      } else if (d.idle) {
+        d.idle.reset().play();
+        if (from) from.stop();
+      }
+    }
+    function dropHead(d) {
+      if (!d.up) return;
+      d.up = false;
+      d.mixer.stopAllAction();
+      if (d.graze) d.graze.reset().play(); else if (d.idle) d.idle.reset().play();
+    }
+    function updateDeer(dt) {
+      const allLit = finaleStart !== null && clock.elapsedTime >= finaleStart;
+      deerList.forEach((d) => {
+        if (allLit) liftHead(d, 0.5); else if (finaleStart === null) dropHead(d);
+        d.mixer.update(dt);
+      });
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // ========================================================================
+    // 9. ANIMATION LOOP
+    // ========================================================================
+    const tmpV = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // Slow, breathing camera (rotation only: the photo has no parallax)
+      const finaleK = finaleStart === null ? 0 : Math.min(1, (t - finaleStart) / 6);
+      camera.fov = S.camFov - finaleK * S.finaleFov;
+      camera.updateProjectionMatrix();
+      const panTarget = t < camPan.until ? camPan.yaw : 0;
+      camPan.now += (panTarget - camPan.now) * Math.min(1, dt * 1.3);
+      camera.rotation.set((S.camPitch + Math.sin(t * 0.11) * 0.25 * (S.drift / 1.6) + finaleK * S.finalePitch) * DEG,
+        Math.sin(t * 0.07) * S.drift * DEG + camPan.now * (1 - finaleK), 0, 'YXZ');
+
+      // Ignition timeline per lantern
+      for (let i = 0; i < MAX_WICKS; i++) {
+        const shouldBeLit = i < currentLitWicks;
+        if (!shouldBeLit) {
+          lanternLit[i] = Math.max(0, lanternLit[i] - dt * 2);
+          branchLit[i] = Math.max(0, branchLit[i] - dt * 2);
+          igniteAt[i] = null;
+          continue;
+        }
+        if (igniteAt[i] === null) igniteAt[i] = t;  // restored state: light immediately
+        const since = t - igniteAt[i];
+        if (since >= 0) {
+          branchLit[i] = Math.min(1, branchLit[i] + dt * 3);
+          lanternLit[i] = Math.min(1, lanternLit[i] + dt * 1.4);
+        }
+      }
+
+      // Bus glow eases out to the farthest lit lantern; pulse travels along it
+      if (tailPulse && t >= tailPulse.start) { pulse = tailPulse; tailPulse = null; }
+      const busGoal = finaleStart !== null && t >= finaleStart - 0.2 ? BUS_LEN + 1 : busTarget;
+      busNow += (busGoal - busNow) * Math.min(1, dt * 1.5);
+      const pk = (t - pulse.start) / pulse.dur;
+      const pulseHead = pk >= 0 && pk <= 1 ? pulse.from + (pulse.to - pulse.from) * pk : -1;
+
+      // Uniforms
+      bgMaterial.uniforms.uTime.value = t;
+      bgMaterial.uniforms.uLanternLit.value = lanternLit.map((v, i) => v * (0.9 + 0.1 * Math.sin(t * 9 + i * 1.7)));
+      bgMaterial.uniforms.uBranchLit.value = branchLit.slice();
+      bgMaterial.uniforms.uBusLitTo.value = busNow;
+      bgMaterial.uniforms.uPulse.value = pulseHead;
+      bgMaterial.uniforms.uFinale.value = finaleK;
+      snowMaterial.uniforms.uTime.value = t;
+      snowMaterial.uniforms.uLanternLit.value = lanternLit.slice();
+      snowMaterial.uniforms.uSparkle.value = finaleK * 0.8;
+      logoMaterial.uniforms.uTime.value = t;
+      const revealK = finaleStart === null ? 0 : Math.min(1, Math.max(0, (t - finaleStart - 1.2) / 3.2));
+      logoMaterial.uniforms.uReveal.value = revealK;
+      bgMaterial.uniforms.uReveal.value = revealK;
+
+      // Lanterns: flame, glass glow, halo
+      if (lanternModelReady) {
+        lanterns.forEach((L, i) => {
+          const k = lanternLit[i];
+          const flick = 0.92 + 0.08 * Math.sin(t * 13 + i * 2.1) + 0.05 * Math.sin(t * 7.3 + i);
+          const s = Math.max(0.001, k);
+          L.flameGroup.scale.setScalar(s);
+          L.flame.material.uniforms.uTime.value = t;
+          L.flame.getWorldPosition(tmpV);
+          L.flame.lookAt(camera.position.x, tmpV.y, camera.position.z);
+          if (L.glassMat) {
+            L.glassMat.emissiveIntensity = k * 0.7 * flick * (1 + finaleK * 0.4);
+            L.glassMat.opacity = 0.12 + k * 0.33;   // lit glass glows; unlit stays clear
+          }
+          L.halo.material.opacity = k * 0.35 * flick;
+          L.flameGroup.getWorldPosition(L.wickWorld);
+        });
+
+        // Assign the light pool to the nearest lit lanterns
+        const lit = lanterns.map((L, i) => ({ i, d: L.wickWorld.length(), k: lanternLit[i] }))
+          .filter((o) => o.k > 0.01)
+          .sort((a, b) => a.d - b.d);
+        pointLights.forEach((pl, n) => {
+          const o = lit[n];
+          if (!o) { pl.intensity = 0; return; }
+          pl.position.copy(lanterns[o.i].wickWorld).add(tmpV.set(0, 0.05, 0));
+          pl.intensity = o.k * (1.6 + 0.25 * Math.sin(t * 11 + o.i));
+        });
+      }
+
+      updateDecor(dt, t, finaleK);
+      updateDeer(dt);
+      // Sparks rise from the travelling pulse and from igniting lanterns
+      if (BUS_ON && pulseHead > 0) {
+        const ph = BUS_A.clone().add(BUS_DIR.clone().multiplyScalar(pulseHead));
+        for (let n = 0; n < 3; n++) emitSpark(ph.x, -CAM_H + 0.03, ph.y, 0.3);
+      }
+      for (let i = 0; i < MAX_WICKS; i++) {
+        if (igniteAt[i] !== null && t - igniteAt[i] >= 0 && t - igniteAt[i] < dt * 1.5) {
+          for (let n = 0; n < 24; n++) emitSpark(LANTERNS[i].x, LANTERNS[i].y + 0.4, LANTERNS[i].z, 0.4);
+        }
+      }
+      if (finaleK > 0 && Math.random() < 0.6) emitSpark(TREE_POS.x, TREE_POS.y + Math.random() * TREE_H, TREE_POS.z, TREE_R * 1.6);
+      updateSparks(dt, t, finaleK);
+
+      bloomPass.strength = S.bloomStrength + finaleK * S.bloomFinaleBoost;
+      composer.render();
+    }
+
+    // ========================================================================
+    // 10. CEREMONY STATE
+    // ========================================================================
+    const dotsEl = document.getElementById('display-wick-dots');
+    for (let i = 0; i < MAX_WICKS; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'wick-dot';
+      dotsEl.appendChild(dot);
+    }
+
+    function updateLampDisplay(targetCount) {
+      const newCount = Math.min(Math.max(targetCount || 0, 0), MAX_WICKS);
+      const prev = currentLitWicks;
+      const isIncreasing = newCount > prev;
+      currentLitWicks = newCount;
+
+      document.getElementById('display-wick-count').textContent = `${newCount} / ${MAX_WICKS}`;
+      dotsEl.querySelectorAll('.wick-dot').forEach((d, i) => d.classList.toggle('lit', i < newCount));
+
+      const t = clock ? clock.elapsedTime : 0;
+      busTarget = newCount > 0 ? Math.max(...TAPS.slice(0, newCount)) + 0.6 : 0;
+
+      if (syncedOnce && isIncreasing && clock) {
+        // Pulse runs along the circuit from the previous lantern to the new one,
+        // then the new lantern ignites as it arrives
+        const from = prev > 0 ? TAPS[prev - 1] : 0.3;
+        const to = TAPS[newCount - 1];
+        if (BUS_ON) pulse = { from, to, start: t, dur: IGNITE_DELAY };
+        for (let i = prev; i < newCount; i++) igniteAt[i] = t + IGNITE_DELAY + (i - prev) * 0.15;
+        playLanternSound(newCount);
+        // Turn the camera a little toward the lantern being lit, then ease back
+        const L = LANTERNS[newCount - 1];
+        camPan.yaw = Math.max(-S.panMax, Math.min(S.panMax, -Math.atan2(L.x, -L.z) * S.panK));
+        camPan.until = t + 3.2;
+        if (newCount === MAX_WICKS) {
+          if (BUS_ON && S.busEnd === 'tree') {
+            // after the last lantern ignites, the pulse carries on into the tree
+            tailPulse = { from: to, to: BUS_LEN + S.tree.r * 0.45, start: t + IGNITE_DELAY + 0.5, dur: 1.4 };
+            finaleStart = tailPulse.start + tailPulse.dur;
+          } else {
+            finaleStart = t + 1.0;
+          }
+          playFinaleSound();
+        }
+      }
+      if (newCount < MAX_WICKS) { finaleStart = null; tailPulse = null; }
+      else if (finaleStart === null && clock) finaleStart = t - 10; // page opened after the finale
+      syncedOnce = true;
+    }
+
+    // ========================================================================
+    // 11. DATABASE SYNC (Firebase Realtime Database + local fallbacks)
+    // ========================================================================
+    function startSync() {
+      if (lampStateRef) {
+        lampStateRef.on('value', (snapshot) => {
+          const val = snapshot.val();
+          if (val && typeof val.litWicks === 'number') updateLampDisplay(val.litWicks);
+          else updateLampDisplay(parseInt(localStorage.getItem('lampState_litWicks') || '0', 10));
+        }, (err) => {
+          console.error("Firebase display sync error (Check Database Rules!):", err);
+          updateLampDisplay(parseInt(localStorage.getItem('lampState_litWicks') || '0', 10));
+        });
+      } else {
+        updateLampDisplay(parseInt(localStorage.getItem('lampState_litWicks') || '0', 10));
+      }
+      if (localSyncChannel) {
+        localSyncChannel.onmessage = (event) => {
+          if (event.data && typeof event.data.litWicks !== 'undefined') updateLampDisplay(event.data.litWicks);
+        };
+      }
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'lampState_litWicks') updateLampDisplay(parseInt(e.newValue || '0', 10));
+      });
+    }
+
+    // ========================================================================
+    // 12. KEYBOARD SHORTCUTS & TECHNICIAN CONTROLS
+    // ========================================================================
+    window.setTestWicks = function (count) {
       initAudioContext();
-      updateLampDisplay(count, true);
+      updateLampDisplay(count);
       localStorage.setItem('lampState_litWicks', count.toString());
       if (localSyncChannel) localSyncChannel.postMessage({ litWicks: count });
       if (lampStateRef) lampStateRef.set({ litWicks: count, lastTriggered: Date.now() });
     };
-
-    window.stepTestWicks = function(delta) {
-      const next = Math.min(Math.max(currentLitWicks + delta, 0), MAX_WICKS);
-      window.setTestWicks(next);
+    window.stepTestWicks = function (delta) {
+      window.setTestWicks(Math.min(Math.max(currentLitWicks + delta, 0), MAX_WICKS));
     };
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
 
     window.addEventListener('keydown', (e) => {
       initAudioContext();
-
-      if (e.code === 'Space' || e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        window.stepTestWicks(1);
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        window.stepTestWicks(-1);
-      } else if (e.key === 'r' || e.key === 'R') {
-        window.setTestWicks(0);
-      } else if (e.key === 'f' || e.key === 'F') {
-        toggleFullscreen();
+      if (e.code === 'Space' || e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); window.stepTestWicks(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); window.stepTestWicks(-1); }
+      else if (e.key === 'r' || e.key === 'R') window.setTestWicks(0);
+      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 't' || e.key === 'T') {
+        const bar = document.getElementById('test-bar');
+        bar.classList.toggle('hidden'); bar.classList.toggle('flex');
       } else if (e.key === 'h' || e.key === 'H' || e.key === 'i' || e.key === 'I') {
-        uiHeader.classList.toggle('opacity-0');
-        uiFooter.classList.toggle('opacity-0');
+        document.getElementById('ui-header').classList.toggle('hidden');
+        document.getElementById('ui-footer').classList.toggle('opacity-0');
       }
     });
+    document.getElementById('display-fullscreen-btn').addEventListener('click', toggleFullscreen);
+    document.getElementById('audio-toggle-btn').addEventListener('click', initAudioContext);
+    window.addEventListener('click', initAudioContext, { once: true });
 
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-
-    displayFullscreenBtn.addEventListener('click', toggleFullscreen);
-
-    // Toggle Auto-Rotation button
-    rotateToggleBtn.addEventListener('click', () => {
-      isAutoRotating = !isAutoRotating;
-      if (isAutoRotating) {
-        rotateIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        rotateToggleBtn.querySelector('span:last-child').textContent = 'Rotating';
-      } else {
-        rotateIndicator.className = 'w-2 h-2 rounded-full bg-slate-400';
-        rotateToggleBtn.querySelector('span:last-child').textContent = 'Paused';
-      }
-    });
-
-    audioToggleBtn.addEventListener('click', () => {
-      initAudioContext();
-    });
-
-    window.addEventListener('click', () => {
-      initAudioContext();
-    }, { once: true });
-
-    // START 3D ENGINE
+    // ========================================================================
+    // START
+    // ========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      init3D();
-      animate();
+      try {
+        initScene();
+        animate();
+      } catch (err) {
+        console.warn('WebGL unavailable, showing the photo fallback:', err);
+        const fb = document.getElementById('fallback');
+        fb.style.backgroundImage = 'url("' + S.image + '")';
+        if (!S.grade) fb.style.filter = 'none';   // the office photo is already night
+        fb.style.display = 'block';
+      }
+      startSync();
     });
   </script>
 </body>

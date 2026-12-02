@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<html lang="en" class="h-full bg-black text-slate-100">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,8 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="firebase-config.js"></script>
+  <link rel="stylesheet" href="brand-background.css">
 </head>
-<body class="min-h-full flex flex-col justify-between p-6 md:p-12 font-sans bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-950/30 via-slate-950 to-black">
+<body class="min-h-full flex flex-col justify-between p-6 md:p-12 font-sans">
+  <div class="brand-bg" aria-hidden="true"><span class="brand-blob brand-blob-a"></span><span class="brand-blob brand-blob-b"></span></div>
 
   <div class="max-w-4xl mx-auto w-full">
     
@@ -46,7 +48,7 @@
           </h2>
           <p class="text-xs text-amber-400/70 font-mono mt-0.5">display.html</p>
           <p class="text-slate-400 text-sm mt-3 leading-relaxed">
-            Displays the large traditional brass Pahana on Kandyan maroon Liyavel background. Real-time flickering flames ignite with radiant room illumination as guests scan their fingerprints.
+            The Variosystems office on a snowy Christmas night: deer graze on the car park and 20 lanterns stand across a glowing circuit board, with chips, that leads to the Christmas tree. Each fingerprint sends a pulse along the line to light the next lantern and grows the tree; on the 20th the pulse reaches the tree, the tree blazes, the deer lift their heads and the logo lights up on the red wall. (Forest version: <code>display.html?scene=forest</code>.)
           </p>
         </div>
         <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-amber-400 group-hover:translate-x-1 transition-transform">
@@ -115,6 +117,16 @@
 
   <footer class="text-center text-xs text-slate-500 py-4">
     Sri Lankan Traditional Oil Lamp Ceremony &bull; Year-End Celebration
+    <p class="mt-2 text-[11px] text-slate-600">
+      3D lantern: <a class="underline hover:text-slate-400" href="https://sketchfab.com/3d-models/db09a6bddee14139a51f53da91951450" target="_blank" rel="noopener">"Kerosene Lantern"</a>
+      by Siarožka, licensed under <a class="underline hover:text-slate-400" href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+      &mdash; modified (textures resized and compressed for the web).
+      Deer: <a class="underline hover:text-slate-400" href="https://sketchfab.com/3d-models/b6172618aa304473a4cf7b9246c0a218" target="_blank" rel="noopener">"Realistic Animated Doe 3D Model"</a>
+      and <a class="underline hover:text-slate-400" href="https://sketchfab.com/3d-models/787834f9caa2474d9f1814b807c072d7" target="_blank" rel="noopener">"Realistic Animated Elk 3D Model"</a>
+      by WildMesh 3D, licensed under <a class="underline hover:text-slate-400" href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+      &mdash; modified (unused animations removed, root motion removed, textures compressed).
+      Forest: <a class="underline hover:text-slate-400" href="https://polyhaven.com/a/snowy_forest_path_01" target="_blank" rel="noopener">"Snowy Forest Path 01"</a> by Poly Haven (CC0), cropped and graded to night.
+    </p>
   </footer>
 
 </body>
